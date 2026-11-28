@@ -319,13 +319,15 @@ class M4:
                 self.act = False
                 self.cxB = i
             else:
+                dL = dH = False
                 if self.wL and h >= self.eq:
-                    self.nL, self.wL = self.nL + 1, False
+                    self.nL, self.wL, dL = self.nL + 1, False, True
                 if self.wH and l <= self.eq:
-                    self.nH, self.wH = self.nH + 1, False
+                    self.nH, self.wH, dH = self.nH + 1, False, True
                 cf = self.nH + self.nL >= self.needT
-                tL = not self.wL and l <= self.lz
-                tH = not self.wH and h >= self.hz
+                # 25.11: bekleyen temasın EQ'ya ulaştığı mumda yeni temas başlamaz (çift sayım yok)
+                tL = not self.wL and not dL and l <= self.lz
+                tH = not self.wH and not dH and h >= self.hz
                 if tL:
                     self.wL = True
                 if tH:
@@ -432,12 +434,13 @@ class M5:
     poi = True
 
     def __init__(self, B, keepN=5, brkOn=True, kykRef=10, kykN=3, cyN=3, swLook=10, thruOn=True,
-                 sgLq=True, sgSwA=True, sgKC=True, sgB=False, bodyOn=True):
+                 sgLq=True, sgSwA=True, sgKC=True, sgB=False, bodyOn=True, sgBrk=True):
         self.B = B
         self.keepN, self.brkOn = keepN, brkOn
         self.kykRef, self.kykN, self.cyN, self.swLook = kykRef, kykN, cyN, swLook
         self.thruOn = thruOn
         self.sgLq, self.sgSwA, self.sgKC, self.sgB, self.bodyOn = sgLq, sgSwA, sgKC, sgB, bodyOn
+        self.sgBrk = sgBrk   # 25.11: Breaker / çalışmayan OB kalite şartından bağımsız sinyal
         self.R, self.P, self.Q = [], [], []
         self.SW, self.SLv, self.SLt, self.SHv, self.SHt = [], [], [], [], []
         self.sw = Swing()
@@ -482,7 +485,9 @@ class M5:
                 _lqs(self.SHv, self.SHt, -1, O[j], H[j], L[j], C[j], j)
 
         def tst(z):
-            if l <= z['top'] and h >= z['bot'] and not (L[i - 1] <= z['top'] and H[i - 1] >= z['bot']):
+            # 25.11: test sayacı sinyal bölgesine (gövde) göre
+            zt, zb = (z.get('bT', z['top']), z.get('bB', z['bot'])) if self.bodyOn else (z['top'], z['bot'])
+            if l <= zt and h >= zb and not (L[i - 1] <= zt and H[i - 1] >= zb):
                 z['test'] += 1
 
         def thru(z):
@@ -606,7 +611,7 @@ class M5:
                 if okK:
                     kyk = dd
             imb = False
-            for jj in range(1, max(best - 1, 1) + 1):
+            for jj in range(1, best):   # 25.11: OB'den önceki mum FVG hesabına girmesin
                 m = i - jj + 1
                 if m - 2 < 0:
                     break
@@ -628,7 +633,8 @@ class M5:
             d = z['d']
             lk = z['brk'] == 0 and z['lq'] is not None
             swo = z['psw'] is not None
-            if not ((self.sgLq and lk) or (self.sgSwA and (z['A'] or swo)) or (self.sgB and not z['A'])):
+            if not ((self.sgLq and lk) or (self.sgSwA and (z['A'] or swo)) or (self.sgB and not z['A'])
+                    or (self.sgBrk and z['brk'] != 0)):
                 continue
             if z['brk'] == 1:
                 nm = f"M5 Breaker{'+' if d == 1 else '-'}"
@@ -826,9 +832,10 @@ class M8:
     poi = True
 
     def __init__(self, B, iobRef=5, iobExp=30, iobN=3, liqOn=True, liqW=5, liqS=5, fvgOn=True,
-                 wideOn=False, wideN=10, llOn=False, llS=3, newOn=True, thruOn=True):
+                 wideOn=False, wideN=10, llOn=False, llS=3, newOn=True, thruOn=True, sgIo=False):
         self.B = B
         self.newOn, self.thruOn = newOn, thruOn
+        self.sgIo = sgIo   # 25.11: iç OB sinyali varsayılan KAPALI (sadece yaklaşma bildirimi)
         self.iobRef, self.iobExp, self.iobN = iobRef, iobExp, iobN
         self.liqOn, self.liqW, self.liqS, self.fvgOn = liqOn, liqW, liqS, fvgOn
         self.wideOn, self.wideN, self.llOn, self.llS = wideOn, wideN, llOn, llS
@@ -884,8 +891,8 @@ class M8:
                 z.update(d=-d, test=0, inv=True)
             elif th or (d == -1 and c > zt) or (d == 1 and c < zb):
                 continue
-            elif tch and not (L[i - 1] <= zt and H[i - 1] >= zb):
-                z['test'] += 1
+            elif l <= z['bT'] and h >= z['bB'] and not (L[i - 1] <= z['bT'] and H[i - 1] >= z['bB']):
+                z['test'] += 1   # 25.11: gövde bölgesine göre
             keep.append(z)
         self.Q = keep
         # bekleyenler
@@ -937,7 +944,7 @@ class M8:
             nm = ("M5 çalışmayan iç OB" if z['inv'] else "M5 iç OB") + ('+' if z['d'] == 1 else '-')
             out.append(dict(key=f"M8|{tf}|{z['t0']}|{z['d']}", top=z['top'], bot=z['bot'], d=z['d'],
                             sigTop=z['bT'], sigBot=z['bB'],
-                            ad=f"{tf} {nm}", tag=t, anySide=False, thru=self.thruOn))
+                            ad=f"{tf} {nm}", tag=t, anySide=False, thru=self.thruOn, onlyNear=not self.sgIo))
         return out
 
 
@@ -1016,97 +1023,158 @@ DAY = 86400000
 
 
 class M7:
-    """Seviyeleri günlük mumlardan kurar; sinyal 1H mumlarında (Pine'da grafik mumu)."""
+    """Seviyeleri günlük (+ haftalık W%50) mumlardan kurar; sinyal 1H mumlarında (Pine'da grafik mumu).
+    29.11: tüm seviyeler İLK TEMAS (PWH/PWL sweep kuralı kalktı) · yeni: geçmiş 3 Y açılışı, geçen W açılış,
+    PMH/PML, geçen M gövde %50, ★ W%50 POI (haftalık büyük mum gövde %50'si, renk–yön), günlük açılış (kapalı).
+    ks(): POI sinyaline KS✓ (+1 kalite onayı)."""
 
-    def __init__(self, D, wOn=True, woOn=True, mOn=True, yOn=True, depN=4):
+    def __init__(self, D, W=None, wOn=True, woOn=True, mOn=True, yOn=True, depN=4,
+                 pwoOn=True, pmOn=True, m50On=True, pyN=3, w50On=True, w50K=1.2, w50N=5, doOn=False):
         import datetime as _dt
         self.dt = _dt
         self.D = {t: k for k, t in enumerate(D['t'])}
         self.Db = D
         self.wOn, self.woOn, self.mOn, self.yOn, self.depN = wOn, woOn, mOn, yOn, depN
+        self.pwoOn, self.pmOn, self.m50On, self.pyN, self.doOn = pwoOn, pmOn, m50On, pyN, doOn
+        self.W = W if (W and W.get('v') and w50On) else None
+        self.w50K, self.w50N = w50K, w50N
+        self.wi = 0          # sıradaki işlenecek haftalık mum
+        self.w5 = []         # [fiyat, geçerlilik başı, yön (1 yeşil / −1 kırmızı), mum açılışı]
         self.st = {}
 
     def _open(self, ts):
         k = self.D.get(ts)
         return None if k is None else self.Db['o'][k]
 
+    def _w5_ekle(self, t):
+        """Kapanmış haftalık mumlardan büyük olanları W%50 listesine ekle (Pine: yeni hafta başında)."""
+        W = self.W
+        if W is None:
+            return
+        WK = 7 * DAY
+        while self.wi < len(W['t']) and W['t'][self.wi] + WK <= t:
+            k = self.wi
+            self.wi += 1
+            if k < 20:
+                continue
+            bd = [abs(W['c'][x] - W['o'][x]) for x in range(k - 20, k)]
+            vo = W['v'][k - 20:k]
+            b = abs(W['c'][k] - W['o'][k])
+            if b > sum(bd) / 20 * self.w50K and W['v'][k] > sum(vo) / 20 * self.w50K:
+                self.w5.append([(W['o'][k] + W['c'][k]) / 2, W['t'][k] + WK, 1 if W['c'][k] > W['o'][k] else -1, W['t'][k]])
+                while len(self.w5) > self.w50N:
+                    self.w5.pop(0)
+
     def levels(self, t):
-        """1H mumu açılış zamanı t (ms) için seviye listesi: (ad, fiyat, dönem başı, grup, tür)."""
+        """1H mumu açılış zamanı t (ms) için seviye listesi: [ad, fiyat, dönem başı, tür, grup, izinli yön].
+        grup: 1 W · 2 M · 3 W%50 POI · 4 Y · 5 günlük (KS✓'ye girmez) · izinli yön 0 ikisi / 1 AL / −1 SAT."""
         d = self.dt.datetime.fromtimestamp(t / 1000, self.dt.timezone.utc)
         day0 = self.dt.datetime(d.year, d.month, d.day, tzinfo=self.dt.timezone.utc)
         wk0 = day0 - self.dt.timedelta(days=d.weekday())
         mo0 = self.dt.datetime(d.year, d.month, 1, tzinfo=self.dt.timezone.utc)
         yr0 = self.dt.datetime(d.year, 1, 1, tzinfo=self.dt.timezone.utc)
+        pmo0 = (mo0 - self.dt.timedelta(days=1)).replace(day=1)
         ms = lambda x: int(x.timestamp() * 1000)
         lv = []
 
-        def add(nm, p, ts, kd):
+        def add(nm, p, ts, kd, gr, dr=0, birles=True):
             if p is None:
                 return
-            for x in lv:
-                if x[1] == p:
-                    x[0] += " = " + nm
-                    return
-            lv.append([nm, p, ts, kd])
+            if birles:
+                for x in lv:
+                    if x[1] == p and x[4] != 3:
+                        x[0] += " = " + nm
+                        x[4] = min(x[4], gr)
+                        return
+            lv.append([nm, p, ts, kd, gr, dr])
 
         if self.yOn:
-            add("Y açılış", self._open(ms(yr0)), ms(yr0), 0)
+            add("Y açılış", self._open(ms(yr0)), ms(yr0), 0, 4)
+        for k in range(1, self.pyN + 1):
+            y = d.year - k
+            add(f"Y açılış {y}", self._open(ms(yr0.replace(year=y))), ms(yr0), 0, 4)
         if self.mOn:
-            add("M açılış", self._open(ms(mo0)), ms(mo0), 0)
+            add("M açılış", self._open(ms(mo0)), ms(mo0), 0, 2)
+        if self.pmOn or self.m50On:
+            pm = [self.D.get(x) for x in range(ms(pmo0), ms(mo0), DAY)]
+            if pm and all(k is not None for k in pm):
+                if self.pmOn:
+                    add("PMH", max(self.Db['h'][k] for k in pm), ms(mo0), 1, 2)
+                    add("PML", min(self.Db['l'][k] for k in pm), ms(mo0), -1, 2)
+                if self.m50On:
+                    add("Geçen M %50", (self.Db['o'][pm[0]] + self.Db['c'][pm[-1]]) / 2, ms(mo0), 0, 2)
         if self.woOn:
-            add("W açılış", self._open(ms(wk0)), ms(wk0), 0)
+            add("W açılış", self._open(ms(wk0)), ms(wk0), 0, 1)
+        if self.pwoOn:
+            add("Geçen W açılış", self._open(ms(wk0) - 7 * DAY), ms(wk0), 0, 1)
         if self.wOn:
             pw = [self.D.get(ms(wk0) - DAY * k) for k in range(1, 8)]
             if all(k is not None for k in pw):
-                add("PWH", max(self.Db['h'][k] for k in pw), ms(wk0), 1)
-                add("PWL", min(self.Db['l'][k] for k in pw), ms(wk0), -1)
+                add("PWH", max(self.Db['h'][k] for k in pw), ms(wk0), 1, 1)
+                add("PWL", min(self.Db['l'][k] for k in pw), ms(wk0), -1, 1)
+        for p, ts, dr, tc in self.w5:
+            ad = self.dt.datetime.fromtimestamp(tc / 1000, self.dt.timezone.utc).strftime("%d.%m.%y")
+            renk = "yeşil" if dr == 1 else "kırmızı"
+            add(f"★ W%50 {renk} {ad}", p, ts, 0, 3, dr, birles=False)
+        if self.doOn:
+            add("D açılış", self._open(ms(day0)), ms(day0), 0, 5)
         return lv
 
     def bar(self, Hb, n):
-        """1H mumu n için sinyaller: [(yön, metin, anahtar)]. Hb = 1H bar sözlüğü."""
+        """1H mumu n için sinyaller: [(yön, metin, anahtar, W%50 POI mu)]. Hb = 1H bar sözlüğü.
+        Tüm seviyeler İLK TEMAS (önce depN mum ayrılma) · yön = önceki kapanış seviyenin üstünde → AL, altında → SAT."""
         t, h, l, c = Hb['t'][n], Hb['h'][n], Hb['l'][n], Hb['c'][n]
+        self._w5_ekle(t)
+        pc = Hb['c'][n - 1]
         out = []
-        for nm, p, ts, kd in self.levels(t):
+        for nm, p, ts, kd, gr, dr0 in self.levels(t):
             key = f"M7|{ts}|{p}|{kd}"
-            if key in self.st or t < ts:
+            if key in self.st or t < ts or not (l <= p <= h):
                 continue
-            txt = f"M7 {nm} {fmt(p)}"
-            if kd == 1 and h > p:
-                if c < p:
-                    self.st[key] = 1
-                    out.append((-1, txt + " · sweep", key))
-                else:
-                    self.st[key] = 2
-            elif kd == -1 and l < p:
-                if c > p:
-                    self.st[key] = 1
-                    out.append((1, txt + " · sweep", key))
-                else:
-                    self.st[key] = 2
-            elif kd == 0 and l <= p <= h:
-                armed = n - self.depN >= 0 and Hb['t'][n - self.depN] >= ts
-                if armed:
-                    for k in range(1, self.depN + 1):
-                        if Hb['l'][n - k] <= p <= Hb['h'][n - k]:
-                            armed = False
-                            break
-                if armed:
-                    self.st[key] = 1
-                    out.append((1 if Hb['c'][n - 1] > p else -1, txt + " · ilk temas", key))
+            armed = n - self.depN >= 0 and Hb['t'][n - self.depN] >= ts
+            if armed:
+                for k in range(1, self.depN + 1):
+                    if Hb['l'][n - k] <= p <= Hb['h'][n - k]:
+                        armed = False
+                        break
+            if not armed:
+                continue
+            self.st[key] = 1
+            dr = 1 if pc > p else -1
+            if dr0 not in (0, dr):
+                continue
+            sonuc = (" · kapanış üstte" if c >= p else " · kapanış altta") + (" (tuttu)" if (dr == 1) == (c >= p) else " (geçti)")
+            tur = "★ POI ilk temas" if gr == 3 else "ilk temas"
+            out.append((dr, f"M7 {nm} {fmt(p)} · {tur}{sonuc}", key, gr == 3))
+        # W%50 silme: 1H mumu seviyenin karşı tarafında kapandı
+        self.w5 = [w for w in self.w5 if not (t >= w[1] and (c < w[0] if w[2] == 1 else c > w[0]))]
         return out
+
+    def ks(self, Hb, n, d0, ex50=False):
+        """KS✓: bu 1H mumu aynı yönde değdiği açık seviyeler (grup 5 hariç; ex50 → W%50 sayılmaz). '' = yok."""
+        t, h, l = Hb['t'][n], Hb['h'][n], Hb['l'][n]
+        self._w5_ekle(t)
+        pc = Hb['c'][n - 1]
+        ad = []
+        for nm, p, ts, kd, gr, dr in self.levels(t):
+            if gr == 5 or (ex50 and gr == 3) or t < ts or not (l <= p <= h):
+                continue
+            if (pc >= p if d0 == 1 else pc <= p) and dr in (0, d0):
+                ad.append(f"{nm} {fmt(p)}")
+        return (" KS✓ (" + ", ".join(ad) + ")") if ad else ""
 
     def near(self, Hb, n, pct, seen):
         """Seviyeye yaklaşma (dokunmadan %pct içinde) — dönem başına bir kez."""
         t, h, l = Hb['t'][n], Hb['h'][n], Hb['l'][n]
         out = []
-        for nm, p, ts, kd in self.levels(t):
+        for nm, p, ts, kd, gr, dr in self.levels(t):
             key = f"M7|{ts}|{p}|{kd}"
-            if key in self.st or key in seen or t < ts:
+            if key in self.st or key in seen or t < ts or gr == 5:
                 continue
-            if l > p and l <= p * (1 + pct / 100):
+            if l > p and l <= p * (1 + pct / 100) and dr in (0, 1):
                 seen.add(key)
                 out.append((1, f"M7 {nm} {fmt(p)}", key, (l - p) / p * 100))
-            elif h < p and h >= p * (1 - pct / 100):
+            elif h < p and h >= p * (1 - pct / 100) and dr in (0, -1):
                 seen.add(key)
                 out.append((-1, f"M7 {nm} {fmt(p)}", key, (p - h) / p * 100))
         return out
