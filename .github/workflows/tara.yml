@@ -12,13 +12,16 @@ concurrency:
 jobs:
   tara:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Bağımlılıklar (forex verisi)
+        run: pip install yfinance
 
       # durum.json = en son bildirilen 1H mumu (aynı olay iki kez gelmesin)
       - name: Durumu geri yükle
@@ -39,7 +42,7 @@ jobs:
           COIN_SAYISI: ${{ vars.COIN_SAYISI || '50' }}
           EK_COINLER: ${{ vars.EK_COINLER || 'ATOM,OP,APT' }}
           ENDEKS: ${{ vars.ENDEKS || '1' }}
-          POI_TF: ${{ vars.POI_TF || '4H,1G,1W' }}
+          POI_TF: ${{ vars.POI_TF || '1H,4H,8H,12H,1G,2G,3G' }}
           YAKLAS_YUZDE: ${{ vars.YAKLAS_YUZDE || '0.5' }}
         run: python tarayici.py
 

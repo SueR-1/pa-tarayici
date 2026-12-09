@@ -30,6 +30,7 @@ import concurrent.futures as cf
 import datetime as dt
 import json
 import math
+import re
 import os
 import sys
 import time
@@ -39,6 +40,8 @@ import urllib.request
 from endeks import StabilSeri, endeks_bars
 from moduller import M3, M4, M7, M10, Swing, fmt, zigzag2
 from moduller2 import OBPOI, LIK
+from moduller3 import SD
+from forex import forex_bars
 
 KLASOR = os.path.dirname(os.path.abspath(__file__))
 YAKLAS = float(os.environ.get("YAKLAS_YUZDE", "0.5"))
@@ -47,15 +50,17 @@ LQ_WIN = int(os.environ.get("LQ_WIN", "10"))
 COIN_SAYISI = int(os.environ.get("COIN_SAYISI", "50"))
 EK_COINLER = os.environ.get("EK_COINLER", "ATOM,OP,APT")         # her zaman taranacak ek coinler
 ENDEKS = os.environ.get("ENDEKS", "1") != "0"                    # TOTAL / TOTAL2 / BTC.D / USDT.D
-POI_TF = [x.strip() for x in os.environ.get("POI_TF", "4H,1G,1W").split(",") if x.strip()]
+POI_TF = [x.strip() for x in os.environ.get("POI_TF", "1H,4H,8H,12H,1G,2G,3G").split(",") if x.strip()]
 YON_TF = ["4H", "1G"]
 TFLER = [("1H", "1h", 60), ("4H", "4h", 240), ("1G", "1d", 1440), ("1W", "1w", 10080)]
 # ENDEKS BLOĞU (kullanıcı 24.11): endeks yönü 1H 4H 8H 12H 1G (+1W karar) · karar TF = sinyal TF'nin bir üstü
-ENDEKS_TF = ["1H", "4H", "8H", "12H", "1G", "1W"]
-GOSTER_TF = ["1H", "4H", "8H", "12H", "1G"]
+ENDEKS_TF = ["1H", "4H", "8H", "12H", "1G", "2G", "3G"]
+GOSTER_TF = ["1H", "4H", "8H", "12H", "1G", "2G", "3G"]
 UST_TF = {"1H": "4H", "4H": "8H", "8H": "12H", "12H": "1G", "1G": "1W", "1W": "1W"}
 TEYIT_MUM = int(os.environ.get("TEYIT_MUM", "3"))       # endeks POI teyidi: coin sinyalinden en fazla kaç mum önce
-DUR_EK = {"8H": 480 * 60000, "12H": 720 * 60000}
+DUR_EK = {"8H": 480 * 60000, "12H": 720 * 60000, "2G": 2 * 1440 * 60000, "3G": 3 * 1440 * 60000}
+# birleştirilen TF: (kaynak TF) — 8H / 12H 4H mumlarından, 2G / 3G günlük mumlardan (UTC / epoch hizalı)
+BIRLESIK = {"8H": "4H", "12H": "4H", "2G": "1G", "3G": "1G"}
 ADET = {"1h": 2000, "4h": 1500, "1d": 1000, "1w": 500}         # çekilecek mum sayısı
 DURUM = os.path.join(KLASOR, "durum.json")
 COIN_YEDEK = os.path.join(KLASOR, "coinler.json")
@@ -268,8 +273,41 @@ def bars_from_rows(rows, dur_ms, now_ms):
     return B
 
 
+def birlestir(L, ldur, dur_ms):
+    """Alt TF mumlarından üst TF (epoch hizalı). Son, tamamlanmamış kovayı atar."""
+    A = dict(t=[], o=[], h=[], l=[], c=[], v=[])
+    cur = None
+    for k in range(len(L['t'])):
+        b = L['t'][k] // dur_ms * dur_ms
+        if b != cur:
+            cur = b
+            A['t'].append(b)
+            A['o'].append(L['o'][k])
+            A['h'].append(L['h'][k])
+            A['l'].append(L['l'][k])
+            A['c'].append(L['c'][k])
+            A['v'].append(L['v'][k] if 'v' in L else 0.0)
+        else:
+            A['h'][-1] = max(A['h'][-1], L['h'][k])
+            A['l'][-1] = min(A['l'][-1], L['l'][k])
+            A['c'][-1] = L['c'][k]
+            if 'v' in L:
+                A['v'][-1] += L['v'][k]
+    if A['t'] and L['t'] and A['t'][-1] + dur_ms > L['t'][-1] + ldur:
+        for x in A:
+            A[x].pop()
+    return A
+
+
+def tf_ekle(bars, dur):
+    for tf, kaynak_tf in BIRLESIK.items():
+        if kaynak_tf in bars:
+            bars[tf] = birlestir(bars[kaynak_tf], dur[kaynak_tf], dur[tf])
+    return bars
+
+
 def coin_bars(kaynak, sym, dur, now):
-    return {tf: bars_from_rows(veri_cek(kaynak, sym, iv, ADET[iv]), dur[tf], now) for tf, iv, _ in TFLER}
+    return tf_ekle({tf: bars_from_rows(veri_cek(kaynak, sym, iv, ADET[iv]), dur[tf], now) for tf, iv, _ in TFLER}, dur)
 
 
 def yerel_bars():
@@ -310,7 +348,7 @@ def tara(bars, dur, poi_tf=None, yon=False, trend=None):
     yon=True (endeksler): ayrıca her TF'de yapı dönüşü (MSS) olayı; trend dict'ine son yön yazılır."""
     poi_tf = poi_tf or POI_TF
     Hb = bars["1H"]
-    mods = [[tf, B, [M3(B), M4(B), OBPOI(B), LIK(B), M10(B)], 0, dur[tf]] for tf, B in bars.items() if tf in poi_tf]
+    mods = [[tf, B, [M3(B), M4(B), OBPOI(B), LIK(B), M10(B), SD(B)], 0, dur[tf]] for tf, B in bars.items() if tf in poi_tf]
     m7 = M7(bars["1G"], bars.get("1W"))
     touched, near, sent6 = set(), set(), set()
     # M9 son likidite alımı (TF mum no): {tf: {1: dip alındı, −1: tepe alındı}} → POI sinyaline "lik.✓" (son LQ_WIN mum)
@@ -318,8 +356,9 @@ def tara(bars, dur, poi_tf=None, yon=False, trend=None):
     olay = []
     onceki = {}
 
-    def ekle(t0, tur, yon, metin, c, uzak=None, tf=None, acik=None):
-        olay.append(dict(t=t0, tur=tur, yon=yon, metin=yeni_ad(metin), fiyat=c, uzak=uzak, tf=tf, acik=acik or acik_bul(metin)))
+    def ekle(t0, tur, yon, metin, c, uzak=None, tf=None, acik=None, px=None, ad=None, tag="", ekler=""):
+        olay.append(dict(t=t0, tur=tur, yon=yon, metin=yeni_ad(metin), fiyat=c, uzak=uzak, tf=tf, acik=acik or acik_bul(metin),
+                         px=px, ad=yeni_ad(ad) if ad else None, tag=tag, ekler=ekler))
 
     def ote(ms, tf, d0, h, l):
         """POI sinyali + aynı TF'de M10 OTE bölgesi (aynı yön, iptal değil, bu 1H mumu değdi) → ' OTE✓'"""
@@ -361,9 +400,10 @@ def tara(bars, dur, poi_tf=None, yon=False, trend=None):
                         if z['key'] not in sent6:
                             sent6.add(z['key'])
                             poiT = not isinstance(x, LIK)
-                            ekle(t0, "sinyal", z['d'], z['ad'] + _rng(z) + z['tag']
-                                 + (lqtag(tf, z['d'], j) + ote(ms, tf, z['d'], h, l) + m7.ks(Hb, n, z['d']) if poiT else ""),
-                                 c, tf=tf, acik=z.get('acik'))
+                            ek_ = lqtag(tf, z['d'], j) + ote(ms, tf, z['d'], h, l) + m7.ks(Hb, n, z['d']) if poiT else ""
+                            ekle(t0, "sinyal", z['d'], z['ad'] + _rng(z) + z['tag'] + ek_,
+                                 c, tf=tf, acik=z.get('acik'), px=z.get('px', z['top'] if z['d'] == 1 else z['bot']),
+                                 ad=z['ad'], tag=z['tag'], ekler=ek_)
                     continue
                 if not hasattr(x, 'zones'):
                     continue
@@ -382,8 +422,9 @@ def tara(bars, dur, poi_tf=None, yon=False, trend=None):
                                 ok = False
                             if ok:
                                 poi = z.get('poi', True)
-                                ekle(t0, "sinyal", d0, z['ad'] + _rng(z) + z['tag']
-                                     + (lqtag(tf, d0, j) + ote(ms, tf, d0, h, l) + m7.ks(Hb, n, d0) if poi else ""), c, tf=tf)
+                                ek_ = lqtag(tf, d0, j) + ote(ms, tf, d0, h, l) + m7.ks(Hb, n, d0) if poi else ""
+                                ekle(t0, "sinyal", d0, z['ad'] + _rng(z) + z['tag'] + ek_, c, tf=tf,
+                                     px=z.get('px', sT if d0 == 1 else sB), ad=z['ad'], tag=z['tag'], ekler=ek_)
                         continue
                     if key in touched or key in near:
                         continue
@@ -448,6 +489,8 @@ def acik_bul(m):
 
 
 def _rng(z):
+    if z['top'] == z['bot']:                       # tek fiyat (09.12: aralık yok)
+        return f" · {fmt(z['top'])}"
     return f" [{fmt(z['bot'])}–{fmt(z['top'])}]"
 
 
@@ -455,15 +498,46 @@ def _ts(t):
     return dt.datetime.fromtimestamp(t / 1000, TR).strftime("%d.%m.%Y %H:%M")
 
 
-def _satir(o):
+DOGRULA = {
+    "M2": "uçta likidite alındı + içeri dönüş · sapma tek swing mi · range içi CHoCH (sen)",
+    "M3": "OB taze mi · çıkış imbalance bıraktı mı · yanında FVG / likidite var mı",
+    "M4": "FVG taze mi (kırılım bacağı) · tepesinde başka imbalance · stop yönünde dolmamış gap",
+    "M5": "kutu HTF POI içinde mi · base mum sayısı · swing'e denk geliyorsa giriş fitil ucu",
+    "M6": "alım mumu ters renk mi · alım sonrası OB / imbalance / yapı kırılımı · önde başka likidite",
+    "M7": "seviye POI içinde mi · işlem yönünde ilk kurumsal seviye nerede",
+    "M8": "OTE HTF yönünde mi · içinde OB / FVG / S-D var mı · kırılım mumu breakout mu",
+    "M9": "tepesinde / dibinde imbalance · içinde çalışmayan ters OB / range · HTF (4H+) mi",
+}
+
+
+def _modul(o):
+    m = re.search(r"\bM(\d)\b", (o.get('ad') or o['metin']))
+    return "M" + m.group(1) if m else None
+
+
+def _satir(o, sembol=""):
     if o['tur'] == "yon":
         return f"🧭 {o['metin']}"
     if o['tur'] == "sinyal":
-        ic = {1: "🟢 ▲ AL", -1: "🔴 ▼ SAT"}.get(o['yon'], "⚪")
-        ac = "".join("\n   ℹ " + x for x in (o.get('acik') or []))
-        return f"{ic} · {o['metin']}" + ac + (("\n" + o['ek']) if o.get('ek') else "")
+        yon = {1: "🟢 AL", -1: "🔴 SAT"}.get(o['yon'], "⚪")
+        yil = "★" * o.get('yildiz', 1)
+        ad = o.get('ad') or re.sub(r"\s*\[[^\]]*\]", "", o['metin'])
+        tf = o.get('tf') or ""
+        ad = ad[len(tf) + 1:] if tf and ad.startswith(tf + " ") else ad
+        px = o.get('px') if o.get('px') is not None else o['fiyat']
+        sat = [" · ".join(x for x in (yon, sembol, tf, yil) if x), f"{ad} · {fmt(px)}"]
+        notlar = [x.strip(" ·") for x in (o.get('tag') or "", o.get('ekler') or "") if x.strip(" ·")]
+        notlar = [re.sub(r"\s*\[[^\]]*\]", "", x) for x in notlar]
+        if notlar:
+            sat.append("Not: " + " · ".join(notlar)[:90])
+        if o.get('ek'):
+            sat.append("\n" + o['ek'].replace("   ", ""))
+        md = _modul(o)
+        if md in DOGRULA:
+            sat.append("\nDoğrula: " + DOGRULA[md])
+        return "\n".join(sat)
     ok = "↓ desteğe" if o['yon'] == 1 else "↑ dirence"
-    return f"👀 YAKLAŞTI {ok} · {o['metin']} · %{o['uzak']:.2f} uzakta"
+    return f"👀 YAKLAŞTI {ok} · {sembol} · {o['metin']} · %{o['uzak']:.2f} uzakta"
 
 
 def _esc(x):
@@ -510,41 +584,55 @@ def endeks_yon(bars):
     return out
 
 
+FOREX_AD = ("EURUSD", "USDJPY", "GBPUSD", "USDCAD")
+EK_AD = ("DXY", "ETH/BTC")
+POI_ENDEKS = ("TOTAL", "USDT.D", "DXY")          # 09.12: endekslerde POI sadece bunlarda çalışır
+SADECE_ZZ2 = ("TOTAL", "TOTAL2")          # 09.12: bunlarda sadece ZZ2 yönü (sinyalle aynı TF)
+
+
 def endeks_blok(coin, o, eyon, e_poi, dur):
-    """Coin sinyali altına piyasa bloğu (kullanıcı 24.11, sadece etiket).
-    Uyum (AL; SAT tersi): TOTAL ▲ · TOTAL2 ▲ · USDT.D ▼ · BTC.D: BTC'de ▲, altcoinde ▼. BTC'de TOTAL2 sayılmaz.
-    Karar TF = sinyal TF'nin bir üstü (UST_TF) · ✅ ZZ1+ZZ2 uyumlu (1) · ◐ biri (0,5) · ❌ ikisi ters (0).
-    Teyit: endeks karar TF'de kendi POI'sinde uyumlu yönde sinyal verdiyse (en fazla TEYIT_MUM sinyal-TF mumu önce)."""
+    """Coin sinyali altına piyasa bloğu (sadece etiket, eleme yok) — 09.12 kuralları:
+    TF = sinyalin kendi TF'si. TOTAL / TOTAL2: sadece ZZ2 yönü · BTC.D / USDT.D: ZZ1 + ZZ2.
+    Uyum (AL; SAT tersi): TOTAL ▲ · TOTAL2 ▲ · USDT.D ▼ · BTC.D: BTC'de ▲, altcoinde ▼ (BTC/altcoin ayrımı TOTAL2'de yok).
+    Teyit: TOTAL / USDT.D kendi POI'sinde aynı TF'de uyumlu yönde sinyal verdiyse (en fazla TEYIT_MUM mum önce)."""
     d, tf = o['yon'], o['tf']
-    K = UST_TF.get(tf, tf)
     btc = coin == "BTC"
-    want = {"TOTAL": d, "TOTAL2": d, "BTC.D": d if btc else -d, "USDT.D": -d}
-    sat = [f"   🧭 Piyasa (karar TF {K} · ▲▼ = ZZ1 ZZ2)"]
+    if coin in FOREX_AD:                                   # forex: sadece DXY (USD tabanlı çiftlerde aynı yön, diğerlerinde ters)
+        want = {"DXY": d if coin.startswith("USD") else -d}
+        adlar = ("DXY",)
+    else:
+        want = {"TOTAL": d, "TOTAL2": d, "BTC.D": d if btc else -d, "USDT.D": -d, "DXY": -d, "ETH/BTC": d}
+        adlar = ENDEKS_AD + (("DXY",) if btc else EK_AD)   # ETH/BTC BTC sinyalinde anlamsız
+    sat = [f"   🧭 Piyasa {tf}"]
     puan, say = 0.0, 0
-    for ad in ENDEKS_AD:
+    for ad in adlar:
         y = eyon.get(ad)
-        if not y:
+        k = y.get(tf) if y else None
+        if not k:
             continue
-        parca = " ".join(f"{t} {_ok(y[t][0])}{_ok(y[t][1])}" for t in GOSTER_TF if t in y)
-        if btc and ad == "TOTAL2":
-            sat.append(f"   {ad:<6} {parca}  (BTC'de sayılmaz)")
-            continue
-        k = y.get(K)
-        m = ((k[0] == want[ad]) + (k[1] == want[ad])) if k else 0
-        puan += m / 2
+        if ad in SADECE_ZZ2:
+            m, ic = (1 if k[1] == want[ad] else 0), _ok(k[1])
+            puan += m
+            sat.append(f"   {ad:<6} {ic}  {'✅' if m else '❌'}")
+        else:
+            m, ic = (k[0] == want[ad]) + (k[1] == want[ad]), _ok(k[0]) + _ok(k[1])
+            puan += m / 2
+            sat.append(f"   {ad:<6} {ic}  {'✅' if m == 2 else '◐' if m == 1 else '❌'}")
         say += 1
-        sat.append(f"   {ad:<6} {parca}  {'✅' if m == 2 else '◐' if m == 1 else '❌'}")
     adim = dur.get(tf, H1)
     tey = []
     for ad, e in e_poi:
-        if e.get('tf') != K or ad not in want or (btc and ad == "TOTAL2"):
+        if e.get('tf') != tf or ad not in POI_ENDEKS or ad not in want:
             continue
         if e['yon'] == want[ad] and o['t'] - TEYIT_MUM * adim <= e['t'] <= o['t']:
             n = (o['t'] - e['t']) // adim
-            tey.append(f"✓ {ad} {K} POI'de {'AL' if e['yon'] == 1 else 'SAT'} ({'aynı mum' if n == 0 else f'{n} mum önce'})")
-    sat.append(f"   Skor {f'{puan:g}'.replace('.', ',')} / {say}" + (" · " + " · ".join(dict.fromkeys(tey)) if tey else ""))
-    return "\n".join(sat)
-
+            tey.append(f"✓ {ad} {tf} POI'de {'AL' if e['yon'] == 1 else 'SAT'} ({'aynı mum' if n == 0 else f'{n} mum önce'})")
+    yildiz = 1
+    if say and puan / say >= 0.75:
+        yildiz = 3 if tey else 2
+    if tey:
+        sat.append("   " + " · ".join(dict.fromkeys(tey)))
+    return "\n".join(sat), yildiz
 
 
 def _ok(d):
@@ -554,7 +642,7 @@ def _ok(d):
 def _yon_tablosu(trendler, fiyat):
     """Her endeks: <b>TOTAL</b> 2.090T / 4H ZZ1 ▼ ZZ2 ▲ · 1G … (HTML). ZZ1 = baştan ileri, ZZ2 = son 300 mumun ucundan."""
     sat = ["<i>ZZ1 = Zig Zag 1 (baştan) · ZZ2 = Zig Zag 2 (son 300 mumun ucundan)</i>"]
-    for ad in ENDEKS_AD:
+    for ad in ENDEKS_AD + ("DXY",):
         if ad not in trendler:
             continue
         tr = trendler[ad]
@@ -601,10 +689,9 @@ def mesaj(olaylar, kaynak, sinir=3800, endeks=None, ctr=None):
         for coin, os_ in coinler:
             os_ = sorted(os_, key=lambda o: sira[o['tur']])
             if endeks:
-                bloklar.append("\n".join([f"\n<b>🧭 {coin}</b> · {_esc(fmt(os_[0]['fiyat']))}"] + [_esc(_satir(o)) for o in os_]))
+                bloklar.append("\n".join([f"\n<b>🧭 {coin}</b> · {_esc(fmt(os_[0]['fiyat']))}"] + [_esc(_satir(o, coin)) for o in os_]))
             else:
-                zz = _coin_zz((ctr or {}).get(coin))
-                bloklar.append("\n".join([f"\n{coin} · {fmt(os_[0]['fiyat'])}" + (f"\n   🧭 {coin} zig zag: {zz}" if zz else "")] + [_satir(o) for o in os_]))
+                bloklar.append("\n" + "\n\n".join(_satir(o, coin if coin in FOREX_AD else coin + "USDT") for o in os_))
         if endeks:
             son = "\n<i>(endeksler Binance + CoinGecko verisinden hesaplanır; TV değerlerinden biraz farklı olabilir)</i>"
         else:
@@ -740,13 +827,16 @@ def main(argv):
                 eb = endeks_bars(tum_bars, arz, btc_mcap, toplam, stb)
                 for ad in ENDEKS_AD:
                     if ad in eb:
-                        eb[ad].update(ek_tf(eb[ad]["1H"]))
+                        for tf_, B_ in ek_tf(eb[ad]["1H"]).items():     # kaynak TF'den gelmediyse 1H'den doldur
+                            eb[ad].setdefault(tf_, B_)
                         tr = {}
                         # POI olayları: mesajda POI_TF; karar TF teyidi için 8H / 12H de taranır
-                        for o in tara(eb[ad], dur, poi_tf=sorted(set(POI_TF) | {"8H", "12H"}), yon=True, trend=tr):
-                            if o.get('tf') in POI_TF or o['tur'] == "yon" and any(o['metin'].startswith(x + " ") for x in POI_TF):
+                        for o in tara(eb[ad], dur, poi_tf=sorted(set(POI_TF)), yon=True, trend=tr):
+                            if o['tur'] == "yon" and any(o['metin'].startswith(x + " ") for x in POI_TF):
                                 yon_ol.append((ad, o))
-                            if o['tur'] == "sinyal":
+                            elif o['tur'] != "yon" and ad in POI_ENDEKS and o.get('tf') in POI_TF:
+                                yon_ol.append((ad, o))
+                            if o['tur'] == "sinyal" and ad in POI_ENDEKS:
                                 e_poi.append((ad, o))
                         trendler[ad] = tr
                         eyon[ad] = endeks_yon(eb[ad])
@@ -757,11 +847,45 @@ def main(argv):
         except Exception as e:  # noqa: BLE001
             print(f"⚠ endeksler hesaplanamadı: {e}", file=sys.stderr)
 
+    # ── DXY + forex (yfinance) + ETH/BTC (Binance spot)
+    fx_tum = []
+    try:
+        fx = forex_bars(now, dur, birlestir)
+        if "DXY" in fx:
+            B_ = fx["DXY"]
+            tr = {}
+            for o in tara(B_, dur, poi_tf=sorted(set(POI_TF)), yon=True, trend=tr):
+                if o['tur'] == "yon" and any(o['metin'].startswith(x + " ") for x in POI_TF):
+                    yon_ol.append(("DXY", o))
+                elif o['tur'] != "yon" and o.get('tf') in POI_TF:
+                    yon_ol.append(("DXY", o))
+                if o['tur'] == "sinyal":
+                    e_poi.append(("DXY", o))
+            trendler["DXY"] = tr
+            eyon["DXY"] = endeks_yon(B_)
+            efiyat["DXY"] = B_["1H"]['c'][-1]
+        for pr in FOREX_AD:
+            if pr in fx:
+                ctr_ = {}
+                for o in tara(fx[pr], dur, trend=ctr_):
+                    fx_tum.append((pr, o))
+                ctrend[pr] = ctr_
+        print(f"Forex: {', '.join(k for k in fx)}")
+    except Exception as e:  # noqa: BLE001
+        print(f"⚠ forex hesaplanamadı: {e}", file=sys.stderr)
+    try:
+        spot = ("https://data-api.binance.vision", "/api/v3", "Binance spot")
+        eb_ = tf_ekle({tf: bars_from_rows(veri_cek(spot, "ETHBTC", iv, ADET[iv]), dur[tf], now) for tf, iv, _ in TFLER}, dur)
+        eyon["ETH/BTC"] = endeks_yon(eb_)
+    except Exception as e:  # noqa: BLE001
+        print(f"⚠ ETH/BTC alınamadı: {e}", file=sys.stderr)
+    tum += fx_tum
+
     # ── coin sinyallerine endeks bloğu (sadece etiket; eleme yok)
     if eyon:
         for coin, o in tum:
             if o['tur'] == "sinyal" and o.get('tf') and o['yon'] in (1, -1):
-                o['ek'] = endeks_blok(coin, o, eyon, e_poi, dur)
+                o['ek'], o['yildiz'] = endeks_blok(coin, o, eyon, e_poi, dur)
 
     if mod == "--son":
         saat = int(argv[1]) if len(argv) > 1 else 24

@@ -409,7 +409,7 @@ class M10:
         return [dict(key=f"M10|{tf}|{g['t0']}|{g['d']}", top=g['top'], bot=g['bot'], d=g['d'],
                      ad=f"{tf} M10 OTE {'AL' if g['d'] == 1 else 'SAT'}",
                      tag=f" · 0,705 {fmt(g['mid'])} · bacak {fmt(g['L'])} → {fmt(g['H'])}",
-                     anySide=False, thru=self.thruOn, eqOut=True, poi=False)]
+                     anySide=False, thru=self.thruOn, eqOut=True, poi=False, px=g['mid'])]
 
 
 # ════════════════════════════════════════════════════════════════
