@@ -40,7 +40,7 @@ import urllib.request
 from endeks import StabilSeri, endeks_bars
 from moduller import M3, M4, M7, M10, Swing, fmt, zigzag2
 from moduller2 import OBPOI, LIK
-from moduller3 import SD
+from moduller3 import SD, RNG, OTE2
 from forex import forex_bars
 
 KLASOR = os.path.dirname(os.path.abspath(__file__))
@@ -348,7 +348,7 @@ def tara(bars, dur, poi_tf=None, yon=False, trend=None):
     yon=True (endeksler): ayrıca her TF'de yapı dönüşü (MSS) olayı; trend dict'ine son yön yazılır."""
     poi_tf = poi_tf or POI_TF
     Hb = bars["1H"]
-    mods = [[tf, B, [M3(B), M4(B), OBPOI(B), LIK(B), M10(B), SD(B)], 0, dur[tf]] for tf, B in bars.items() if tf in poi_tf]
+    mods = [[tf, B, [M3(B), RNG(B), OBPOI(B), LIK(B), M10(B), SD(B), OTE2(B)], 0, dur[tf]] for tf, B in bars.items() if tf in poi_tf]
     m7 = M7(bars["1G"], bars.get("1W"))
     touched, near, sent6 = set(), set(), set()
     # M9 son likidite alımı (TF mum no): {tf: {1: dip alındı, −1: tepe alındı}} → POI sinyaline "lik.✓" (son LQ_WIN mum)
@@ -399,7 +399,7 @@ def tara(bars, dur, poi_tf=None, yon=False, trend=None):
                     for z in x.olaylar(tf):
                         if z['key'] not in sent6:
                             sent6.add(z['key'])
-                            poiT = not isinstance(x, LIK)
+                            poiT = getattr(x, 'poi', True) and not isinstance(x, LIK)
                             ek_ = lqtag(tf, z['d'], j) + ote(ms, tf, z['d'], h, l) + m7.ks(Hb, n, z['d']) if poiT else ""
                             ekle(t0, "sinyal", z['d'], z['ad'] + _rng(z) + z['tag'] + ek_,
                                  c, tf=tf, acik=z.get('acik'), px=z.get('px', z['top'] if z['d'] == 1 else z['bot']),
@@ -454,7 +454,7 @@ def tara(bars, dur, poi_tf=None, yon=False, trend=None):
     return olay
 
 
-_YENI = (("M3 FVG", "M4 FVG"), ("M4 range", "M2 range"), ("M10 OTE", "M8 OTE"))
+_YENI = (("M3 FVG", "M4 FVG"), ("M4 range", "M2 range"), ("M10 ZZ1 OTE", "M8 ZZ1 OTE"), ("M10 OTE", "M8 OTE"))
 
 
 def yeni_ad(m):
@@ -801,6 +801,7 @@ def main(argv):
                 ctrend[coin] = ctr_
             except Exception as e:  # noqa: BLE001
                 hata.append(f"{coin}: {e}")
+    print(f"⏱ coinler tarandı: {time.time() - t_bas:.0f} sn", file=sys.stderr)
     if hata:
         print("⚠ atlanan coinler: " + " | ".join(hata), file=sys.stderr)
     if son is None:
@@ -847,6 +848,7 @@ def main(argv):
         except Exception as e:  # noqa: BLE001
             print(f"⚠ endeksler hesaplanamadı: {e}", file=sys.stderr)
 
+    print(f"⏱ endeksler hazır: {time.time() - t_bas:.0f} sn", file=sys.stderr)
     # ── DXY + forex (yfinance) + ETH/BTC (Binance spot)
     fx_tum = []
     try:
@@ -880,11 +882,14 @@ def main(argv):
     except Exception as e:  # noqa: BLE001
         print(f"⚠ ETH/BTC alınamadı: {e}", file=sys.stderr)
     tum += fx_tum
+    print(f"⏱ forex + ETH/BTC hazır: {time.time() - t_bas:.0f} sn", file=sys.stderr)
 
     # ── coin sinyallerine endeks bloğu (sadece etiket; eleme yok)
     if eyon:
+        saat_ek = (int(argv[1]) if len(argv) > 1 and argv[1].isdigit() else 24) if mod == "--son" else 24
+        ek_bas = son - (max(saat_ek, 24) + 1) * H1               # hız: piyasa bloğu sadece gösterilecek pencere için
         for coin, o in tum:
-            if o['tur'] == "sinyal" and o.get('tf') and o['yon'] in (1, -1):
+            if o['t'] > ek_bas and o['tur'] == "sinyal" and o.get('tf') and o['yon'] in (1, -1):
                 o['ek'], o['yildiz'] = endeks_blok(coin, o, eyon, e_poi, dur)
 
     if mod == "--son":

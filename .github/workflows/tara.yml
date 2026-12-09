@@ -21,7 +21,7 @@ jobs:
           python-version: "3.12"
 
       - name: Bağımlılıklar (forex verisi)
-        run: pip install yfinance
+        run: pip install yfinance numpy
 
       # durum.json = en son bildirilen 1H mumu (aynı olay iki kez gelmesin)
       - name: Durumu geri yükle

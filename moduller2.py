@@ -114,12 +114,16 @@ class OBPOI:
                 prem = eqN is not None and d == 1 and mid > eqN
                 disc = eqN is not None and d == -1 and mid < eqN
                 pos = (" · EQ ★" if atEq else "") + (" · ⚠ premium" if prem else "") + (" · ⚠ discount" if disc else "")
+                seqN = w == 0 and any(
+                    z2 is not z and z2['w'] == 0 and z2['d'] == d and z2['n'] == 0 and abs(z2['bn'] - z['bn']) <= 30
+                    and ((z2['top'] < bt) if d == 1 else (z2['bot'] > tp)) for z2 in self.A)
                 ac = ACIK_OB["Breaker" if w == 2 else "çalışmayan" if w == 1 else "OB"][:]
                 if w == 0 and z['e'] == 1:
                     ac[1] = "Bak: BOS YOK (yapı henüz kırılmadı) → onay TF'sinde CHoCH ŞART, sınıf bir alt · trend yönü, premium–discount."
                 if w == 0 and z['zT'] is not None:
                     ac[0] += f" Giriş bölgesi {fmt(qB)}–{fmt(qT)}."
-                self._sig(i, z, d, z['nm'] + pos, qT, qB, ac)
+                if not seqN:                      # sıralı OB: yakın olan sinyal vermez, uzak olana temasta sinyal
+                    self._sig(i, z, d, z['nm'] + pos, qT, qB, ac)
                 if w == 1:
                     self.A.remove(z)
             elif isOut:
@@ -153,18 +157,29 @@ class OBPOI:
             ob = best + 1
             if X(ob + 3) < 0:
                 continue
-            top, bot, cnt, last = H[X(ob)], L[X(ob)], 1, ob
-            while cnt < 3 and last + 1 <= 295 and X(last + 1) >= 0 and _ters(O, C, X(last + 1), dd):
-                last += 1
-                cnt += 1
-                top, bot = max(top, H[X(last)]), min(bot, L[X(last)])
+            # 09.12 kural: OB = tek yutan mumun yuttuğu 1–3 ters mum (yutan kapanış, yutulanların gövde ucunu geçer)
+            e, eT, eB = 0, None, None
+            if ob - 1 >= 1:
+                yc, yo = C[X(ob - 1)], O[X(ob - 1)]
+                if (yc > yo) if dd == 1 else (yc < yo):
+                    for j in range(ob, ob + 3):
+                        xj = X(j)
+                        if not _ters(O, C, xj, dd):
+                            break
+                        eT = max(O[xj], C[xj]) if eT is None else max(eT, O[xj], C[xj])
+                        eB = min(O[xj], C[xj]) if eB is None else min(eB, O[xj], C[xj])
+                        if (yc > eT) if dd == 1 else (yc < eB):
+                            e = j - ob + 1
+                        else:
+                            break
+            cnt = max(e, 1)
+            last = ob + cnt - 1
+            top, bot = H[X(ob)], L[X(ob)]
+            for j in range(ob + 1, last + 1):
+                top, bot = max(top, H[X(j)]), min(bot, L[X(j)])
             bdT = max(max(O[X(j)], C[X(j)]) for j in range(ob, last + 1))
             bdB = min(min(O[X(j)], C[X(j)]) for j in range(ob, last + 1))
-            cln = False
-            if cnt >= 2 and ob - 1 >= 1:
-                y = X(ob - 1)
-                b2 = [O[X(ob)], C[X(ob)], O[X(ob + 1)], C[X(ob + 1)]]
-                cln = (C[y] > O[y] and C[y] > max(b2)) if dd == 1 else (C[y] < O[y] and C[y] < min(b2))
+            cln = e >= 2
             isSw = (not isE) and ((bot <= lgP) if dd == 1 else (top >= lgP))
             t0 = T[X(last)]
             dup = False
@@ -180,23 +195,21 @@ class OBPOI:
                         break
             if dup:
                 continue
-            tek = False
-            if cnt == 1 and ob - 1 >= 1:
-                y1 = X(ob - 1)
-                tek = (C[y1] > O[y1] and C[y1] > max(O[X(ob)], C[X(ob)])) if dd == 1 else (C[y1] < O[y1] and C[y1] < min(O[X(ob)], C[X(ob)]))
+            tek = e == 1
             obT, obB = max(O[X(ob)], C[X(ob)]), min(O[X(ob)], C[X(ob)])
             zT = zB = qT = qB = None
             if cln:
-                r1 = X(ob + 1)
-                zT = H[r1] if dd == 1 else O[r1]
-                zB = O[r1] if dd == 1 else L[r1]
-                qT, qB = zT, zB
-            elif tek:
+                # çift / üçlü yutulan: sinyal yeri = 1. (en eski) yutulan mumun AÇILIŞI
+                o1 = O[X(last)]
+                zT = H[X(last)] if dd == 1 else o1
+                zB = o1 if dd == 1 else L[X(last)]
+                qT = qB = o1
+            else:
+                # tek yutulan: gövde %50 → açılış tarafı iğne ucu
                 m50 = (obT + obB) / 2
                 zT = H[X(ob)] if dd == 1 else m50
                 zB = m50 if dd == 1 else L[X(ob)]
-                qT = obT if dd == 1 else top
-                qB = bot if dd == 1 else obB
+                qT, qB = zT, zB
             psw = None
             for v in reversed(self.SW):
                 if (lgP is None or v != lgP) and bot <= v <= top:
@@ -230,7 +243,13 @@ class OBPOI:
                 self.K.remove(z)
             elif ent and n0 == 0:
                 z['n'], z['in'] = 1, 1
-                self._sig(i, z, d, z['nm'], qT, qB, ACIK_OB["çift" if z['ty'] == 1 else "KYK"] if w == 0 else ACIK_OB["çalışmayan"])
+                seqK = w == 0 and any(
+                    z2 is not z and z2['w'] == 0 and z2['d'] == d and z2['n'] == 0 and abs(z2['bn'] - z['bn']) <= 30
+                    and ((z2['top'] < bt) if d == 1 else (z2['bot'] > tp)) for z2 in self.K)
+                if not seqK:
+                    self._sig(i, z, d, z['nm'], qT, qB, ACIK_OB["çift" if z['ty'] == 1 else "KYK"] if w == 0 else ACIK_OB["çalışmayan"])
+                    if w == 0 and z['ty'] == 1 and z.get('sw') == 1:
+                        self.ev[-1]['b1'] = True
                 if w == 1:
                     self.K.remove(z)
             elif isOut:
@@ -250,7 +269,7 @@ class OBPOI:
                 ref = L[X(4)] if kyk else H[X(4)]
                 for k in range(5, 3 + kR + 1):
                     ref = min(ref, L[X(k)]) if kyk else max(ref, H[X(k)])
-                self.P.append(dict(top=H[j3], bot=L[j3], d=-1 if kyk else 1, t0=T[j3], ref=ref, ty=0, bT=t1, bB=b1))
+                self.P.append(dict(top=max(H[j3], H[j2]), bot=min(L[j3], L[j2]), d=-1 if kyk else 1, t0=T[j3], ref=ref, ty=0, bT=max(t1, t2), bB=min(b1, b2)))
             gY, rY = C[i] > O[i], C[i] < O[i]
             if gY or rY:
                 k, mT, mB, bxT, bxB = 2, None, None, None, None
@@ -266,7 +285,7 @@ class OBPOI:
                     ref = H[X(f + 1)] if gY else L[X(f + 1)]
                     for jx in range(f + 2, f + kR + 1):
                         ref = max(ref, H[X(jx)]) if gY else min(ref, L[X(jx)])
-                    self.P.append(dict(top=bxT, bot=bxB, d=1 if gY else -1, t0=T[X(f)], ref=ref, ty=1, bT=mT, bB=mB))
+                    self.P.append(dict(top=bxT, bot=bxB, d=1 if gY else -1, t0=T[X(f)], ref=ref, ty=1, bT=O[X(f)], bB=O[X(f)]))
             self.P = self.P[-10:]
         for p in list(reversed(self.P)):
             pd = p['d']
@@ -275,8 +294,9 @@ class OBPOI:
             if kill or okB:
                 if okB and not kill:
                     nm = ("çift yutan OB" + ("+" if pd == 1 else "-")) if p['ty'] == 1 else ("YKY" if pd == 1 else "KYK")
+                    swIn = 1 if any(p['bot'] <= v <= p['top'] for v in self.SW) else 0
                     self.K.append(dict(d=pd, w=0, top=p['top'], bot=p['bot'], bT=p['bT'], bB=p['bB'], n=0, **{'in': 0},
-                                       bn=i, t0=p['t0'], ty=p['ty'], kind="K", nm=nm))
+                                       bn=i, t0=p['t0'], ty=p['ty'], kind="K", nm=nm, sw=swIn))
                     if len(self.K) > 60:
                         self.K.pop(0)
                 self.P.remove(p)
@@ -304,6 +324,8 @@ class OBPOI:
         for z in ev:
             z['key'] = f"M3|{tf}|{z['key']}"
             z['ad'] = f"{tf} {z['ad']}"
+            if z.pop('b1', False) and tf in ("1G", "12H", "8H", "4H", "1H"):
+                z['tag'] = (z['tag'] + " · B1 aday (çift yutan swing OB)").strip(" ·")
         return ev
 
 
@@ -344,6 +366,11 @@ class LIK:
             elif i - q['i'] > self.cfN:
                 self.Q.remove(q)
         evs = []
+        top2 = {1: [], -1: []}                      # B2: her yönde en yeni 2 aktif swing (mum no)
+        for z in self.Lv:
+            if z['st'] == 0 and z['e'] == 0:
+                top2[z['s']].append(z['i'])
+        top2 = {k: sorted(v)[-2:] for k, v in top2.items()}
         for z in self.Lv:
             if z['st'] == 0:
                 lv, sd = z['p'], z['s']
@@ -352,7 +379,7 @@ class LIK:
                     z['st'], z['ts'] = (2 if brk else 1), i
                     if not brk and z['e'] == 0:
                         rg = lv == (self.PH if sd == 1 else self.PL)
-                        evs.append((sd, ("swing tepe " if sd == 1 else "swing dip ") + fmt(lv) + ((" · range RH" if sd == 1 else " · range RL") if rg else ""), z['i'], lv))
+                        evs.append((sd, ("swing tepe " if sd == 1 else "swing dip ") + fmt(lv) + ((" · range RH" if sd == 1 else " · range RL") if rg else ""), z['i'], lv, z['i'] in top2[sd]))
         for e in self.E:
             if e['st'] == 0:
                 sd = e['s']
@@ -361,11 +388,21 @@ class LIK:
                     brk = (c > lv) if sd == 1 else (c < lv)
                     e['st'] = 2 if brk else 1
                     if not brk:
-                        evs.append((sd, self._eqName(e) + " " + fmt(lv), -1, lv))
-        for sd, nm, lvI, lv in evs:
+                        evs.append((sd, self._eqName(e) + " " + fmt(lv), -1, lv, False))
+        # B5: EQH / EQL bölgesinin ötesinde gövdenin TAMAMI (açılış + kapanış)
+        for e in self.E:
+            if not e.get('b5'):
+                nb = (max(o, c) < e['bot']) if e['s'] == -1 else (min(o, c) > e['top'])
+                if nb:
+                    e['b5'] = 1
+                    self.ev.append(dict(key=f"B5|{e['i1']}|{e['s']}|{T[i]}", d=e['s'], bi=i, top=(e['top'] if e['s'] == 1 else e['bot']),
+                                        bot=(e['top'] if e['s'] == 1 else e['bot']),
+                                        ad=f"M6 {self._eqName(e)} bölgesi ötesinde tam gövde", tag=" · B5 aday", acik=None))
+        for sd, nm, lvI, lv, isB2 in evs:
             self.son[-sd] = i
             clr = (c < o) if sd == 1 else (c > o)
-            self.Q.append(dict(s=sd, x=h if sd == 1 else l, i=i, lv=lvI, p=lv, nm=nm, tg=" · SFP ✓" if clr else "", ob=0))
+            self.Q.append(dict(s=sd, x=h if sd == 1 else l, i=i, lv=lvI, p=lv, nm=nm,
+                               tg=(" · SFP ✓" if clr else "") + (" · B2 aday" if isB2 and clr else ""), ob=0))
         self.Q = self.Q[-12:]
 
         r = self.sw.step(i, h, l, c)

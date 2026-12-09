@@ -1,0 +1,134 @@
+PA TARAYICI — YEREL (KENDİ BİLGİSAYARINDA) ÇALIŞTIRMA REHBERİ
+===============================================================
+(09.12.2026 sürümü · kripto + endeksler + forex · TF: 1H 4H 8H 12H 1G 2G 3G)
+
+Bu klasör (tarayici/) kendi başına çalışır. GitHub'daki saatlik çalıştırma ile AYNI koddur.
+Yerelde çalıştırınca bildirim göndermeden sadece ekranda sonucu görebilirsin.
+
+
+1) BİR KEREYE MAHSUS KURULUM
+----------------------------
+a) Python 3.10 veya üstü kurulu olmalı (python.org). Kontrol:   python --version
+b) Gerekli paketler (PowerShell veya CMD'de):
+
+       pip install yfinance numpy
+
+   (yfinance = forex ve DXY verisi için. numpy = M2 range hızı için. Başka paket gerekmez;
+    diğer her şey Python'un kendi kütüphaneleriyle çalışır.)
+c) İnternet bağlantısı gerekir (Binance, CoinGecko, Yahoo Finance'ten veri çeker).
+   Binance'e erişim engelliyse VPN gerekebilir.
+
+
+2) SİSTEMİ AÇMA — KOMUTLAR
+--------------------------
+Önce klasöre gir:
+
+       cd "D:\ai\projeler\TR uygulama\tarayici"
+
+Sonra TERCİH ETTİĞİN komutu çalıştır:
+
+   python tarayici.py --son 6
+       Son 6 saatin sinyallerini EKRANA yazar. Hiçbir yere bildirim GÖNDERMEZ, durum kaydetmez.
+       (24 yaz → son 24 saat.) En güvenli deneme komutu budur. Süre: yaklaşık 3–6 dakika.
+
+   python tarayici.py --kuru
+       Yeni sinyalleri ekrana yazar, göndermez, durumu kaydetmez.
+
+   python tarayici.py
+       CANLI: yeni sinyalleri Telegram / ntfy'ye GÖNDERİR (aşağıda 3. maddedeki ayarlar şart)
+       ve "en son bildirilen mum"u durum.json dosyasına yazar (aynı sinyal iki kez gelmesin).
+
+Türkçe karakterler bozuk görünürse:   python -X utf8 tarayici.py --son 6
+
+
+3) TELEGRAM / NTFY AYARI (sadece canlı gönderim için; ekranda görmek için GEREKMEZ)
+----------------------------------------------------------------------------------
+Komuttan ÖNCE ortam değişkenlerini ayarla (PowerShell):
+
+       $env:TG_TOKEN  = "BotFather'dan aldığın token"
+       $env:TG_CHAT   = "chat id"
+       $env:NTFY_TOPIC = "ntfy konu adın"       # isteğe bağlı
+       python tarayici.py
+
+   CMD kullanıyorsan:  set TG_TOKEN=...   (tırnaksız)
+   Token'ı kimseyle paylaşma ve bir dosyaya yazıp GitHub'a yükleme.
+   (GitHub'daki otomatik çalıştırma bu bilgileri Settings > Secrets içinden alır; yerelde ayrıca girilir.)
+
+
+4) İSTEĞE BAĞLI AYARLAR (ortam değişkenleri)
+--------------------------------------------
+   POI_TF        Hangi zaman dilimlerinde sinyal aransın.  Vars.: 1H,4H,8H,12H,1G,2G,3G
+                 Örn. sadece büyük TF:   $env:POI_TF = "4H,12H,1G,2G,3G"
+   COIN_SAYISI   Taranacak coin sayısı (piyasa değerine göre). Vars.: 50
+   COINLER       Kendi listen (CoinGecko yerine):  $env:COINLER = "BTC,ETH,SOL"
+   EK_COINLER    Her zaman eklenecekler. Vars.: ATOM,OP,APT
+   ENDEKS        0 yazarsan TOTAL / TOTAL2 / BTC.D / USDT.D hesaplanmaz (hızlanır).
+   YAKLAS_YUZDE  "yaklaştı" uyarısı mesafesi (%). Vars.: 0.5
+   TEYIT_MUM     Endeks POI teyidi: sinyalden en fazla kaç mum önce. Vars.: 3
+
+   Hızlı deneme (3 coin, kısa sürer):
+       $env:COINLER = "BTC,ETH,SOL"
+       python tarayici.py --son 6
+
+
+5) MESAJ NASIL OKUNUR
+---------------------
+   🟢 AL · SOLUSDT · 4H · ★★★        → yön · parite · TF · kalite yıldızı
+   M3 çift yutan OB · 142,30          → modül ve TEK fiyat (aralık yok)
+   Not: sıralı OB                     → varsa tek not
+   🧭 Piyasa 4H                       → endekslerin sinyalle AYNI TF'deki yönü
+      TOTAL ▲  ✅                       (TOTAL / TOTAL2: sadece ZZ2 yönü; ✅ uyumlu, ❌ ters)
+      USDT.D ▼▼  ✅                     (diğerleri: ZZ1 ZZ2; ◐ = yarı uyumlu)
+      ✓ USDT.D 4H POI'de SAT            (endeks kendi POI'sinde uyumlu sinyal verdiyse)
+   Doğrula: ...                       → o modül için kendi kontrol maddelerin
+
+   Yıldız:  ★ tek başına · ★★ endeks uyumu ≥ %75 · ★★★ + bir endeks kendi POI'sinde (TOTAL, USDT.D, DXY)
+   Yıldız kalite ÖLÇÜSÜ DEĞİL, bir yardımcıdır; son karar her zaman SENİN.
+
+   Forex (EURUSD · USDJPY · GBPUSD · USDCAD): Piyasa satırında sadece DXY.
+   EURUSD / GBPUSD için DXY'nin TERSİ yönü ✅; USDJPY / USDCAD için AYNI yönü ✅.
+   Not: forex günlük mumları UTC 00:00'a göre kurulur; broker / TradingView günlük kapanışından farklı olabilir.
+
+
+6) HANGİ DOSYA NE İŞE YARAR
+---------------------------
+   tarayici.py     Ana program: veri çekme, tarama, mesaj, gönderim
+   moduller.py     M1 zig zag · M4 FVG · M7 kurumsal seviyeler · M8 OTE (ZZ1)
+   moduller2.py    M3 OB (09.12 kuralları) · M6 likidite (+ B2 / B5 aday notları)
+   moduller3.py    M2 range (09.12, zig zag'sız) · M8 OTE ZZ2 · M9 supply/demand
+   endeks.py       TOTAL / TOTAL2 / BTC.D / USDT.D'yi coin verisinden üretir
+   forex.py        Forex + DXY verisi (yfinance)
+   coinler.json    Son coin listesi yedeği (CoinGecko hata verirse)
+   durum.json      Canlı modda en son bildirilen mum (kendiliğinden oluşur)
+   yedek/          Eski sürüm yedekleri (çalışmaya etkisi yok)
+   .github/        GitHub'ın saatlik otomatik çalıştırma tarifi (yerelde gerekmez)
+
+
+7) WINDOWS'TA OTOMATİK / SAATLİK ÇALIŞTIRMA (isteğe bağlı)
+----------------------------------------------------------
+GitHub zaten saatlik çalıştırıyor; bilgisayarını açık tutmana gerek yok. Yine de yerelde her saat
+istersen: Görev Zamanlayıcı (Task Scheduler) > Görev Oluştur > Tetikleyici: her 1 saat >
+Eylem: program = python, bağımsız değişken = tarayici.py, başlangıç klasörü =
+D:\ai\projeler\TR uygulama\tarayici  (TG_TOKEN / TG_CHAT'i Sistem Ortam Değişkenleri'ne ekle).
+DİKKAT: Hem GitHub hem yerel canlı çalışırsa AYNI sinyal iki kez gelir. Yerelde canlı gönderme
+yapacaksan GitHub tarafındaki workflow'u kapat (Actions > PA tarayici > ... > Disable workflow).
+
+
+8) SORUN GİDERME
+----------------
+   "Hiçbir veri kaynağına ulaşılamadı"     → Binance'e erişim yok (VPN dene) ya da internet kopuk.
+   CoinGecko 429 / "toplam piyasa değeri yok" → Ücretsiz sınır doldu; 1–2 dk bekle, tekrar dene.
+                                              (Önceki başarılı veri cg_yedek.json'dan okunur.)
+   "forex hesaplanamadı"                    → pip install yfinance yapıldı mı? Hafta sonu forex mumu
+                                              yoktur (normal). Yahoo geçici hata verebilir, tekrar dene.
+   ModuleNotFoundError: numpy / yfinance    → pip install yfinance numpy
+   Çok uzun sürüyor (> 8 dk)                → COIN_SAYISI = 20 ya da POI_TF = "4H,12H,1G" ile dene.
+   Aynı sinyal tekrar tekrar geliyor        → durum.json silinmiş olabilir; ya da hem yerel hem GitHub canlı.
+
+   Hata mesajları ekranın altına (stderr) "⚠" işaretiyle yazılır; tek coin başarısız olursa diğerleri devam eder.
+
+
+9) UYARI
+--------
+Bu sistem AL/SAT robotu DEĞİL; "buraya bak" diyen bir tarayıcıdır. Sinyal fiyat önerisi, stop veya hedef
+vermez; risk ve işlem kararı tamamen sana aittir.
