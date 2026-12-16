@@ -1,0 +1,29 @@
+name: Telegram kontrol bildirimi
+
+on:
+  push:
+    paths: [kontrol.txt]
+  workflow_dispatch:
+
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy
+      - name: kontrol.txt'yi Telegram'a gönder
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+        run: |
+          python - <<'PY'
+          import sys, tarayici
+          m = open("kontrol.txt", encoding="utf-8").read()
+          if not tarayici.telegram(m):
+              sys.exit("Telegram'a gönderilemedi")
+          print("Telegram'a gönderildi")
+          PY

@@ -1,0 +1,8 @@
+🔧 PA tarayıcı kontrol bildirimi (17.12.2026)
+Yeni filtre GitHub'da yayında:
+• 1H FVG kapalı
+• FVG 2. temas kapalı
+• BOS yok OB kapalı
+• Yutansız OB kapalı
+• Diğer OB'ler 1H dahil açık
+Bu mesajı gördüysen Telegram bağlantısı çalışıyor.

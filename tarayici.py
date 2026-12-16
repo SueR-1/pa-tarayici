@@ -343,6 +343,17 @@ def yerel_bars():
 # ════════════════════════════════════════════════════════════════
 # DEĞERLENDİRME (tek coin)
 # ════════════════════════════════════════════════════════════════
+def kapali(x, tf, z):
+    """Gürültü filtresi (kullanıcı 16–17.12): 1H FVG · FVG 2. temas · BOS yok OB · yutansız OB bildirilmez. Endekslere uygulanmaz."""
+    if isinstance(x, M3):
+        return tf == "1H" or "2. temas" in z['tag']
+    if isinstance(x, OBPOI):
+        ad = z['ad'].split(" M3 ", 1)[1]
+        yutansiz = ad.startswith(("OB+", "OB-")) and not ad[3:].startswith((" temiz", " tek yutan"))
+        return "BOS yok" in ad or yutansiz
+    return False
+
+
 def tara(bars, dur, poi_tf=None, yon=False, trend=None):
     """1H geçmişini yürüt; olay: dict(t=1H mum açılışı, tur, yon, metin, fiyat[, uzak]).
     yon=True (endeksler): ayrıca her TF'de yapı dönüşü (MSS) olayı; trend dict'ine son yön yazılır."""
@@ -399,6 +410,8 @@ def tara(bars, dur, poi_tf=None, yon=False, trend=None):
                     for z in x.olaylar(tf):
                         if z['key'] not in sent6:
                             sent6.add(z['key'])
+                            if not yon and kapali(x, tf, z):
+                                continue
                             poiT = getattr(x, 'poi', True) and not isinstance(x, LIK)
                             ek_ = lqtag(tf, z['d'], j) + ote(ms, tf, z['d'], h, l) + m7.ks(Hb, n, z['d']) if poiT else ""
                             ekle(t0, "sinyal", z['d'], z['ad'] + _rng(z) + z['tag'] + ek_,
