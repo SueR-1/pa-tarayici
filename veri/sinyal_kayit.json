@@ -1395,5 +1395,104 @@
 "metin": "8H M8 ZZ1 OTE AL [161.24–161.46]",
 "mid": 894,
 "ts": 1797537932.6214938
+},
+"07ad5d77": {
+"coin": "BTC",
+"tf": "4H",
+"modul": "M9",
+"yon": "SAT",
+"fiyat": 46462.8,
+"zaman": "17.12.2026 23:00",
+"metin": "4H M9 supply ilk dönüş · 46,462.8",
+"mid": 896,
+"ts": 1797541599.3564575
+},
+"431d6e26": {
+"coin": "ZEC",
+"tf": "4H",
+"modul": "M2",
+"yon": "AL",
+"fiyat": 674.63,
+"zaman": "17.12.2026 23:00",
+"metin": "4H M2 range · sapma dönüşü (lik. alındı) · 674.63",
+"mid": 897,
+"ts": 1797541603.8274565
+},
+"4d328bc2": {
+"coin": "SUI",
+"tf": "4H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 0.5773,
+"zaman": "17.12.2026 23:00",
+"metin": "4H M3 KYK [0.57730–0.58030] KS✓ (W açılış 0.57760)",
+"mid": 898,
+"ts": 1797541608.237188
+},
+"bd593ede": {
+"coin": "PEPE",
+"tf": "1H",
+"modul": "M6",
+"yon": "AL",
+"fiyat": 3.87e-06,
+"zaman": "17.12.2026 23:00",
+"metin": "1H M6 EQH ×3 bölgesi ötesinde tam gövde · 0.0000038700 · B5 aday",
+"mid": 899,
+"ts": 1797541613.005417
+},
+"9538410d": {
+"coin": "ENA",
+"tf": "4H",
+"modul": "M6",
+"yon": "AL",
+"fiyat": 0.1155,
+"zaman": "17.12.2026 23:00",
+"metin": "4H M6 EQH ×2 bölgesi ötesinde tam gövde · 0.11550 · B5 aday",
+"mid": 900,
+"ts": 1797541617.265861
+},
+"092d1332": {
+"coin": "JUP",
+"tf": "4H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 0.2011,
+"zaman": "17.12.2026 23:00",
+"metin": "4H M3 KYK [0.20110–0.20240]",
+"mid": 901,
+"ts": 1797541621.412504
+},
+"59e1adc0": {
+"coin": "OP",
+"tf": "4H",
+"modul": "M2",
+"yon": "SAT",
+"fiyat": 0.067,
+"zaman": "17.12.2026 23:00",
+"metin": "4H M2 range · RH bölgesi teması · 0.067000",
+"mid": 902,
+"ts": 1797541625.6729422
+},
+"ca947250": {
+"coin": "EURUSD",
+"tf": "4H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 1.0728462934494019,
+"zaman": "17.12.2026 23:00",
+"metin": "4H M3 çalışmayan OB- [1.0728–1.0748]",
+"mid": 903,
+"ts": 1797541630.3054078
+},
+"6c0123fd": {
+"coin": "GBPUSD",
+"tf": "1H",
+"modul": "M6",
+"yon": "AL",
+"fiyat": 1.273382544517517,
+"zaman": "17.12.2026 23:00",
+"metin": "1H M6 swing dip 1.2734 · range RL alındı → MSS↑ [1.2722–1.2734] · SFP ✓ · B2 aday · fitil ucu 1.2722",
+"mid": 904,
+"ts": 1797541634.574854
 }
 }
