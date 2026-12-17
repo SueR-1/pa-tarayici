@@ -2,7 +2,7 @@ name: Telegram kontrol bildirimi
 
 on:
   push:
-    paths: [kontrol.txt]
+    paths: [kontrol.txt, kontrol.png]
   workflow_dispatch:
 
 jobs:
@@ -27,3 +27,17 @@ jobs:
               sys.exit("Telegram'a gönderilemedi")
           print("Telegram'a gönderildi")
           PY
+      - name: kontrol.png varsa resimli deneme gönder (butonlarla)
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+        run: |
+          if [ -f kontrol.png ]; then
+          pip install matplotlib
+          python - <<'PY'
+          import sys, tgfoto
+          cap = "<b>🧪 Resimli sinyal denemesi</b>\n(gerçek sinyal değil — örnek resim)\n👁 Bak: butonlar çalışıyor mu · resim okunaklı mı\n<a href=\"https://www.tradingview.com\">📈 TradingView</a> · #deneme01"
+          mid = tgfoto.foto_gonder("kontrol.png", cap, "deneme01", dict(coin="TEST", tf="1H", modul="M0", yon="AL", fiyat=0, zaman="deneme", metin="deneme"))
+          print("gönderildi, message_id:", mid)
+          PY
+          fi
