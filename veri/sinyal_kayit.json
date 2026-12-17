@@ -1197,5 +1197,137 @@
 "metin": "1H M9 supply ilk dönüş · 1.4880 KS✓ (W açılış 1.4890)",
 "mid": 875,
 "ts": 1797530733.4365106
+},
+"3a901f3b": {
+"coin": "ETH",
+"tf": "1H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 1504.65,
+"zaman": "17.12.2026 21:00",
+"metin": "1H M3 KYK [1,504.7–1,513.4]",
+"mid": 877,
+"ts": 1797534328.1599326
+},
+"2f0d3c71": {
+"coin": "TRX",
+"tf": "1H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 0.2815,
+"zaman": "17.12.2026 21:00",
+"metin": "1H M3 KYK [0.28150–0.28250]",
+"mid": 878,
+"ts": 1797534332.437943
+},
+"3b34e58c": {
+"coin": "DOGE",
+"tf": "1H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 0.04788,
+"zaman": "17.12.2026 21:00",
+"metin": "1H M3 KYK [0.047880–0.048060]",
+"mid": 879,
+"ts": 1797534336.5535707
+},
+"c10571c9": {
+"coin": "UNI",
+"tf": "1H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 4.165,
+"zaman": "17.12.2026 21:00",
+"metin": "1H M3 çalışmayan OB- [4.1650–4.2790] OTE✓ [3.9747–4.1380]",
+"mid": 880,
+"ts": 1797534340.471721
+},
+"39d1b691": {
+"coin": "NEAR",
+"tf": "1H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 2.367,
+"zaman": "17.12.2026 21:00",
+"metin": "1H M3 OB- tek yutan swing [2.3670–2.3685]",
+"mid": 881,
+"ts": 1797534344.8363187
+},
+"dfd788b9": {
+"coin": "PUMP",
+"tf": "1H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 0.002598,
+"zaman": "17.12.2026 21:00",
+"metin": "1H M3 çift yutan OB- · 0.0025980B1 aday (çift yutan swing OB) OTE✓ [0.0024594–0.0025916]",
+"mid": 882,
+"ts": 1797534348.730492
+},
+"a734d5a2": {
+"coin": "ALGO",
+"tf": "1H",
+"modul": "M2",
+"yon": "SAT",
+"fiyat": 0.1023,
+"zaman": "17.12.2026 21:00",
+"metin": "1H M2 range · RH bölgesi teması · 0.10230",
+"mid": 883,
+"ts": 1797534352.8770466
+},
+"f1f16840": {
+"coin": "ETC",
+"tf": "1H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 4.81,
+"zaman": "17.12.2026 21:00",
+"metin": "1H M3 çalışmayan OB- [4.8100–5.0200]",
+"mid": 884,
+"ts": 1797534356.8398519
+},
+"f67f085e": {
+"coin": "POL",
+"tf": "1H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 0.06077,
+"zaman": "17.12.2026 21:00",
+"metin": "1H M3 çalışmayan OB- · ⚠ discount [0.060770–0.061570]",
+"mid": 885,
+"ts": 1797534361.0646913
+},
+"7a183e24": {
+"coin": "ZRO",
+"tf": "1H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 0.694,
+"zaman": "17.12.2026 21:00",
+"metin": "1H M3 çift yutan OB- · 0.69400",
+"mid": 886,
+"ts": 1797534365.1330452
+},
+"aa77c9ba": {
+"coin": "ZRO",
+"tf": "1H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 0.687,
+"zaman": "17.12.2026 21:00",
+"metin": "1H M3 çift yutan OB- · 0.68700",
+"mid": 887,
+"ts": 1797534369.5064614
+},
+"65876584": {
+"coin": "OP",
+"tf": "1H",
+"modul": "M2",
+"yon": "SAT",
+"fiyat": 0.067,
+"zaman": "17.12.2026 21:00",
+"metin": "1H M2 range · RH bölgesi teması · 0.067000 OTE✓ [0.067445–0.070856] KS✓ (PWH 0.067200)",
+"mid": 888,
+"ts": 1797534373.4504771
 }
 }
