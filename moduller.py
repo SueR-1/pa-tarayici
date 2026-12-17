@@ -219,7 +219,7 @@ class M3:
                     z['n'] += 1
                     z['e'] = i
                     ters = (d == 1 and tr == -1) or (d == -1 and tr == 1)
-                    self.ev.append(dict(key=f"{z['s']}|{d}|{z['n']}", d=d, bi=i, top=zt, bot=zb,
+                    self.ev.append(dict(key=f"{z['s']}|{d}|{z['n']}", d=d, bi=i, top=zt, bot=zb, zs=z['s'],
                                         ad=f"M3 FVG{'+' if d == 1 else '-'}",
                                         tag=f" · {z['n']}. temas" + (f" (%{self.usedPct}+ doldu → kullanıldı)" if fil else "")
                                         + (" ⚠ trend tersi" if ters else "")))

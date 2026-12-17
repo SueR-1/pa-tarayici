@@ -72,7 +72,7 @@ class SD:
                 if z['touches'] == 1:
                     px = z['top'] if z['bull'] else z['bot']
                     d = 1 if z['bull'] else -1
-                    self.ev.append(dict(key=f"{z['t0']}|{z['id']}", d=d, bi=i, top=px, bot=px,
+                    self.ev.append(dict(key=f"{z['t0']}|{z['id']}", d=d, bi=i, top=px, bot=px, zs=z['t0'],
                                         ad="M9 demand ilk dönüş" if z['bull'] else "M9 supply ilk dönüş",
                                         tag="", acik=ACIK_SD))
             z['inside'] = touch

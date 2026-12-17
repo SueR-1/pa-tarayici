@@ -27,6 +27,7 @@ Kullanım:
   python tarayici.py --yerel A B     → yerel BTC CSV (onchain-btc/data) ile A–B tarih (YYYY-MM-DD) olayları
 """
 import concurrent.futures as cf
+import hashlib
 import datetime as dt
 import json
 import math
@@ -44,6 +45,7 @@ from moduller3 import SD, RNG, OTE2
 from forex import forex_bars
 
 KLASOR = os.path.dirname(os.path.abspath(__file__))
+RESIM = os.environ.get("RESIM", "0") == "1"
 YAKLAS = float(os.environ.get("YAKLAS_YUZDE", "0.5"))
 # POI sinyali (M3 / M4 / M5 / M5 iç OB) için: aynı TF'de son kaç mumda aynı yönde M9 likidite alımı → "lik.✓" (Pine lqWin)
 LQ_WIN = int(os.environ.get("LQ_WIN", "10"))
@@ -367,9 +369,17 @@ def tara(bars, dur, poi_tf=None, yon=False, trend=None):
     olay = []
     onceki = {}
 
-    def ekle(t0, tur, yon, metin, c, uzak=None, tf=None, acik=None, px=None, ad=None, tag="", ekler=""):
-        olay.append(dict(t=t0, tur=tur, yon=yon, metin=yeni_ad(metin), fiyat=c, uzak=uzak, tf=tf, acik=acik or acik_bul(metin),
-                         px=px, ad=yeni_ad(ad) if ad else None, tag=tag, ekler=ekler))
+    def ekle(t0, tur, yon, metin, c, uzak=None, tf=None, acik=None, px=None, ad=None, tag="", ekler="", z=None):
+        o = dict(t=t0, tur=tur, yon=yon, metin=yeni_ad(metin), fiyat=c, uzak=uzak, tf=tf, acik=acik or acik_bul(metin),
+                 px=px, ad=yeni_ad(ad) if ad else None, tag=tag, ekler=ekler)
+        if tur == "sinyal" and RESIM:
+            # resim bağlamı: sinyal kutusu + o anki açık FVG'ler (tüm POI TF) + kurumsal seviyeler
+            o['kutu'] = (z['top'], z['bot'], z.get('zs')) if z else None
+            o['kap'] = bool(z and 'bi' in z)        # TF mumu kapanışında gelen sinyal (dokunma değil)
+            o['fvg'] = [(tf_, q['top'], q['bot'], q['d'], q['s']) for tf_, B_, ms_, j_, d_ in mods for q in
+                        next((x_.Z for x_ in ms_ if isinstance(x_, M3)), [])]
+            o['seviye'] = [(x_[0], x_[1], x_[3]) for x_ in m7.levels(t0) if x_[4] != 5]
+        olay.append(o)
 
     def ote(ms, tf, d0, h, l):
         """POI sinyali + aynı TF'de M10 OTE bölgesi (aynı yön, iptal değil, bu 1H mumu değdi) → ' OTE✓'"""
@@ -416,7 +426,7 @@ def tara(bars, dur, poi_tf=None, yon=False, trend=None):
                             ek_ = lqtag(tf, z['d'], j) + ote(ms, tf, z['d'], h, l) + m7.ks(Hb, n, z['d']) if poiT else ""
                             ekle(t0, "sinyal", z['d'], z['ad'] + _rng(z) + z['tag'] + ek_,
                                  c, tf=tf, acik=z.get('acik'), px=z.get('px', z['top'] if z['d'] == 1 else z['bot']),
-                                 ad=z['ad'], tag=z['tag'], ekler=ek_)
+                                 ad=z['ad'], tag=z['tag'], ekler=ek_, z=z)
                     continue
                 if not hasattr(x, 'zones'):
                     continue
@@ -437,7 +447,7 @@ def tara(bars, dur, poi_tf=None, yon=False, trend=None):
                                 poi = z.get('poi', True)
                                 ek_ = lqtag(tf, d0, j) + ote(ms, tf, d0, h, l) + m7.ks(Hb, n, d0) if poi else ""
                                 ekle(t0, "sinyal", d0, z['ad'] + _rng(z) + z['tag'] + ek_, c, tf=tf,
-                                     px=z.get('px', sT if d0 == 1 else sB), ad=z['ad'], tag=z['tag'], ekler=ek_)
+                                     px=z.get('px', sT if d0 == 1 else sB), ad=z['ad'], tag=z['tag'], ekler=ek_, z=z)
                         continue
                     if key in touched or key in near:
                         continue
@@ -447,7 +457,7 @@ def tara(bars, dur, poi_tf=None, yon=False, trend=None):
                     elif d0 == -1 and sB * (1 - YAKLAS / 100) <= h < sB:
                         near.add(key)
                         ekle(t0, "yakin", -1, z['ad'] + _rng(z) + z['tag'], c, (sB - h) / sB * 100, tf=tf)
-        s7 = m7.bar(Hb, n)
+        s7 = [s for s in m7.bar(Hb, n) if s[3]]   # 17.12: sadece W%50 sinyal; diğer seviyeler KS✓ onayı
         if any(s[0] == 1 for s in s7) and any(s[0] == -1 for s in s7):
             ekle(t0, "sinyal", 0, "⚠ AL+SAT çelişki: " + " | ".join(s[1] for s in s7), c)
         else:
@@ -459,8 +469,6 @@ def tara(bars, dur, poi_tf=None, yon=False, trend=None):
                             ek += lqtag(tf, s[0], j) + ote(ms, tf, s[0], h, l)
                     ek += m7.ks(Hb, n, s[0], ex50=True)
                 ekle(t0, "sinyal", s[0], s[1] + ek, c)
-        for s in m7.near(Hb, n, YAKLAS, near):
-            ekle(t0, "yakin", s[0], s[1], c, s[3])
     if trend is not None:
         for tf, B, ms, j, d in mods:
             trend[tf] = dict(zz1=ms[2].sw.t, zz2=zigzag2(B, j))
@@ -617,6 +625,7 @@ def endeks_blok(coin, o, eyon, e_poi, dur):
         want = {"TOTAL": d, "TOTAL2": d, "BTC.D": d if btc else -d, "USDT.D": -d, "DXY": -d, "ETH/BTC": d}
         adlar = ENDEKS_AD + (("DXY",) if btc else EK_AD)   # ETH/BTC BTC sinyalinde anlamsız
     sat = [f"   🧭 Piyasa {tf}"]
+    kisa = []
     puan, say = 0.0, 0
     for ad in adlar:
         y = eyon.get(ad)
@@ -627,10 +636,12 @@ def endeks_blok(coin, o, eyon, e_poi, dur):
             m, ic = (1 if k[1] == want[ad] else 0), _ok(k[1])
             puan += m
             sat.append(f"   {ad:<6} {ic}  {'✅' if m else '❌'}")
+            kisa.append(f"{ad} {ic} {'✅' if m else '❌'}")
         else:
             m, ic = (k[0] == want[ad]) + (k[1] == want[ad]), _ok(k[0]) + _ok(k[1])
             puan += m / 2
             sat.append(f"   {ad:<6} {ic}  {'✅' if m == 2 else '◐' if m == 1 else '❌'}")
+            kisa.append(f"{ad} {ic} {'✅' if m == 2 else '◐' if m == 1 else '❌'}")
         say += 1
     adim = dur.get(tf, H1)
     tey = []
@@ -645,7 +656,7 @@ def endeks_blok(coin, o, eyon, e_poi, dur):
         yildiz = 3 if tey else 2
     if tey:
         sat.append("   " + " · ".join(dict.fromkeys(tey)))
-    return "\n".join(sat), yildiz
+    return "\n".join(sat), yildiz, kisa
 
 
 def _ok(d):
@@ -763,6 +774,80 @@ def gonder(metinler, onemli=False):
 
 
 # ════════════════════════════════════════════════════════════════
+# RESİMLİ SİNYAL (17.12): resim + kısa caption (başlık · tek fiyat · piyasa uyumu · "bak" listesi · TV linki) + ✅/❌/➖
+# ════════════════════════════════════════════════════════════════
+MAX_RESIM = int(os.environ.get("MAX_RESIM", "40"))        # bir çalıştırmada en fazla resim (fazlası metin)
+TV_ARALIK = {"1H": "60", "4H": "240", "8H": "480", "12H": "720", "1G": "D", "2G": "2D", "3G": "3D", "1W": "W"}
+
+
+def tv_link(coin, tf):
+    sym = f"FX:{coin}" if coin in FOREX_AD else f"BINANCE:{coin}USDT.P"
+    return f"https://www.tradingview.com/chart/?symbol={sym}&interval={TV_ARALIK.get(tf, '60')}"
+
+
+def sinyal_id(coin, o):
+    ham = f"{coin}|{o.get('tf')}|{o['t']}|{o.get('ad') or o['metin']}|{o.get('px')}"
+    return hashlib.md5(ham.encode()).hexdigest()[:8]
+
+
+def caption(coin, o, sid):
+    """Kısa: başlık, ad + tek fiyat, kısa not, piyasa uyumu, 'bak' listesi (en çok 3), TV linki."""
+    tf = o.get('tf') or "4H"
+    sembol = coin if coin in FOREX_AD else coin + "USDT"
+    yon = {1: "🟢 AL", -1: "🔴 SAT"}.get(o['yon'], "⚪")
+    ad = o.get('ad') or re.sub(r"\s*\[[^\]]*\]", "", o['metin'])
+    ad = ad[len(tf) + 1:] if ad.startswith(tf + " ") else ad
+    px = o.get('px') if o.get('px') is not None else o['fiyat']
+    sat = [_esc(" · ".join((yon, sembol, tf, "★" * o.get('yildiz', 1)))), f"<b>{_esc(ad)}</b> · {_esc(fmt(px))}"]
+    notlar = [re.sub(r"\s*\[[^\]]*\]", "", x.strip(" ·")) for x in (o.get('tag') or "", o.get('ekler') or "") if x.strip(" ·")]
+    if notlar:
+        sat.append(_esc(" · ".join(notlar)[:90]))
+    if o.get('uyum'):
+        sat.append("🧭 " + _esc(" · ".join(o['uyum'])))
+    md = _modul(o)
+    if md in DOGRULA:
+        sat.append("👁 Bak: " + _esc(" · ".join(DOGRULA[md].split(" · ")[:3])))
+    sat.append(f'<a href="{tv_link(coin, tf)}">📈 TradingView</a> · #{sid}')
+    return "\n".join(sat)[:1000]
+
+
+def resimli_isle(yeni, bars_by, dur, kuru=False):
+    """(coin, olay) listesi → resimli gönder. Dönen: (resimle gidenler, resimsiz kalanlar → metin)."""
+    import tempfile
+    import resim
+    import tgfoto
+    adaylar = sorted([x for x in yeni if x[1]['tur'] == "sinyal" and x[1]['yon'] in (1, -1) and 'fvg' in x[1]], key=lambda x: x[1]['t'])
+    gidenler, kalan = [], [x for x in yeni if x not in adaylar]
+    klasor = os.path.join(KLASOR, "resim-cikti") if kuru else tempfile.mkdtemp()
+    os.makedirs(klasor, exist_ok=True)
+    for k, (coin, o) in enumerate(adaylar):
+        if k >= MAX_RESIM:
+            kalan.append((coin, o))
+            continue
+        sid = sinyal_id(coin, o)
+        yol = os.path.join(klasor, f"{coin}_{o.get('tf') or '4H'}_{sid}.png")
+        try:
+            sembol = coin if coin in FOREX_AD else coin + "USDT"
+            if not resim.yap(o, bars_by[coin], dur, sembol, yol):
+                raise RuntimeError("yetersiz mum")
+            cap = caption(coin, o, sid)
+            if kuru:
+                print(f"[resim] {yol}\n{cap}\n")
+                gidenler.append((coin, o))
+                continue
+            bilgi = dict(coin=coin, tf=o.get('tf') or "4H", modul=_modul(o) or "", yon="AL" if o['yon'] == 1 else "SAT",
+                         fiyat=o.get('px') if o.get('px') is not None else o['fiyat'], zaman=_ts(o['t']), metin=o['metin'][:120])
+            if tgfoto.foto_gonder(yol, cap, sid, bilgi) is None:
+                raise RuntimeError("Telegram tanımlı değil")
+            gidenler.append((coin, o))
+            time.sleep(3.2)                              # Telegram: grupta dakikada ~20 mesaj
+        except Exception as e:  # noqa: BLE001
+            print(f"⚠ resim gönderilemedi ({coin} {o.get('tf')}): {e}", file=sys.stderr)
+            kalan.append((coin, o))
+    return gidenler, kalan
+
+
+# ════════════════════════════════════════════════════════════════
 # ANA
 # ════════════════════════════════════════════════════════════════
 def main(argv):
@@ -863,7 +948,7 @@ def main(argv):
 
     print(f"⏱ endeksler hazır: {time.time() - t_bas:.0f} sn", file=sys.stderr)
     # ── DXY + forex (yfinance) + ETH/BTC (Binance spot)
-    fx_tum = []
+    fx_tum, fx = [], {}
     try:
         fx = forex_bars(now, dur, birlestir)
         if "DXY" in fx:
@@ -895,6 +980,8 @@ def main(argv):
     except Exception as e:  # noqa: BLE001
         print(f"⚠ ETH/BTC alınamadı: {e}", file=sys.stderr)
     tum += fx_tum
+    bars_by = dict(tum_bars)
+    bars_by.update(fx)
     print(f"⏱ forex + ETH/BTC hazır: {time.time() - t_bas:.0f} sn", file=sys.stderr)
 
     # ── coin sinyallerine endeks bloğu (sadece etiket; eleme yok)
@@ -903,7 +990,7 @@ def main(argv):
         ek_bas = son - (max(saat_ek, 24) + 1) * H1               # hız: piyasa bloğu sadece gösterilecek pencere için
         for coin, o in tum:
             if o['t'] > ek_bas and o['tur'] == "sinyal" and o.get('tf') and o['yon'] in (1, -1):
-                o['ek'], o['yildiz'] = endeks_blok(coin, o, eyon, e_poi, dur)
+                o['ek'], o['yildiz'], o['uyum'] = endeks_blok(coin, o, eyon, e_poi, dur)
 
     if mod == "--son":
         saat = int(argv[1]) if len(argv) > 1 else 24
@@ -921,13 +1008,27 @@ def main(argv):
     yeni_y = [x for x in yon_ol if bas < x[1]['t'] <= son]
     yeni = [x for x in tum if bas < x[1]['t'] <= son]
     m_y = mesaj(yeni_y, kaynak[2], endeks=(trendler, efiyat))
-    m_c = mesaj(yeni, kaynak[2], ctr=ctrend)
+    if RESIM and mod != "--kuru" and os.environ.get("TG_TOKEN"):
+        try:
+            import tgfoto
+            print(f"✓ Telegram cevapları işlendi: {tgfoto.cevaplari_isle()}")
+        except Exception as e:  # noqa: BLE001
+            print(f"⚠ Telegram cevapları okunamadı: {e}", file=sys.stderr)
+    resimli, kalan = ([], yeni)
+    if RESIM:
+        resimli, kalan = resimli_isle(yeni, bars_by, dur, kuru=(mod == "--kuru"))
+    m_c = mesaj(kalan, kaynak[2], ctr=ctrend)
     print(f"Son kapanan 1H mumu: {_ts(son)}–{_ts(son + H1)[-5:]} TR · yeni: {len(yeni_y)} endeks + {len(yeni)} coin olayı · {time.time() - t_bas:.0f} sn")
     if m_y or m_c:
         print("\n\n".join(m_y + m_c))
         if mod != "--kuru":
             gonder(m_y, onemli=True)
             gonder(m_c)
+            for m in mesaj(resimli, kaynak[2], ctr=ctrend):        # resimle giden sinyaller ntfy'ye metin olarak
+                try:
+                    ntfy(m)
+                except Exception as e:  # noqa: BLE001
+                    print(f"⚠ ntfy hatası: {e}", file=sys.stderr)
     if mod != "--kuru":
         with open(DURUM, "w", encoding="utf-8") as f:
             json.dump({"son_mum": son, "zaman": _ts(now)}, f)

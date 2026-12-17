@@ -45,7 +45,7 @@ class OBPOI:
         self.A, self.K, self.P, self.SW, self.ev = [], [], [], [], []
 
     def _sig(self, i, z, d, nm, zT, zB, acik, tag=""):
-        self.ev.append(dict(key=f"{z['t0']}|{z['kind']}|{z['w']}|{d}", d=d, bi=i, top=zT, bot=zB,
+        self.ev.append(dict(key=f"{z['t0']}|{z['kind']}|{z['w']}|{d}", d=d, bi=i, top=zT, bot=zB, zs=z['t0'],
                             ad=f"M3 {nm}", tag=tag, acik=acik))
 
     def step(self, i):
