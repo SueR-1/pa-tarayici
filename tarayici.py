@@ -374,7 +374,7 @@ def tara(bars, dur, poi_tf=None, yon=False, trend=None):
                  px=px, ad=yeni_ad(ad) if ad else None, tag=tag, ekler=ekler)
         if tur == "sinyal" and RESIM:
             # resim bağlamı: sinyal kutusu + o anki açık FVG'ler (tüm POI TF) + kurumsal seviyeler
-            o['kutu'] = (z['top'], z['bot'], z.get('zs')) if z else None
+            o['kutu'] = (z.get('ote_top', z['top']), z.get('ote_bot', z['bot']), z.get('zs')) if z else None
             o['kap'] = bool(z and 'bi' in z)        # TF mumu kapanışında gelen sinyal (dokunma değil)
             o['fvg'] = [(tf_, q['top'], q['bot'], q['d'], q['s']) for tf_, B_, ms_, j_, d_ in mods for q in
                         next((x_.Z for x_ in ms_ if isinstance(x_, M3)), [])]

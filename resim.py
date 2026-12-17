@@ -106,6 +106,9 @@ def yap(o, bars, dur, sembol, yol, adet=80):
         else:
             ax.add_patch(Rectangle((x0 - 0.5, bot), sag - x0, top - bot, fc="#ffeb3b", alpha=0.22, ec="#ffeb3b", lw=1, zorder=2))
 
+    if kut and 'OTE' in (o.get('ad') or ''):
+        ax.text(len(K) * 0.01, kut[0], " OTE 0.618–0.786 (0.705)", color="#ffeb3b", fontsize=8, va="bottom", ha="left", zorder=6)
+
     # mumlar
     for i, (t, op, h, l, c) in enumerate(K):
         r = YESIL if c >= op else KIRMIZI

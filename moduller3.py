@@ -355,7 +355,7 @@ class OTE2:
             self.done = True
             thru = (l < zb) if dr == 1 else (h > zt)
             if not (self.thruOn and thru):
-                self.ev.append(dict(key=f"{t0}|{t1}", d=dr, bi=i, top=zm, bot=zm, tag="", acik=None,
+                self.ev.append(dict(key=f"{t0}|{t1}", d=dr, bi=i, top=zm, bot=zm, ote_top=zt, ote_bot=zb, zs=t0, tag="", acik=None,
                                     ad=f"M8 ZZ2 OTE {'AL' if dr == 1 else 'SAT'}"))
 
     def olaylar(self, tf):
