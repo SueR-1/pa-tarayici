@@ -438,5 +438,104 @@
 "metin": "1H M3 çalışmayan OB+ [160.98–161.29]",
 "mid": 802,
 "ts": 1797516340.2498248
+},
+"2add2bfc": {
+"coin": "XLM",
+"tf": "1H",
+"modul": "M8",
+"yon": "SAT",
+"fiyat": 0.123262,
+"zaman": "17.12.2026 17:00",
+"metin": "1H M8 ZZ1 OTE SAT [0.12184–0.12459]",
+"mid": 803,
+"ts": 1797519910.270502
+},
+"4aef8852": {
+"coin": "TAO",
+"tf": "1H",
+"modul": "M9",
+"yon": "AL",
+"fiyat": 159.7,
+"zaman": "17.12.2026 17:00",
+"metin": "1H M9 demand ilk dönüş · 159.70",
+"mid": 804,
+"ts": 1797519914.5668628
+},
+"2fc6ac05": {
+"coin": "SHIB",
+"tf": "1H",
+"modul": "M2",
+"yon": "SAT",
+"fiyat": 3.195e-06,
+"zaman": "17.12.2026 17:00",
+"metin": "1H M2 range · EQ hacimli geçiş ↓ (hacim ×2.1) · 0.0000031950 KS✓ (Geçen W açılış 0.0000032400)",
+"mid": 805,
+"ts": 1797519918.554836
+},
+"697480e4": {
+"coin": "DOT",
+"tf": "4H",
+"modul": "M7",
+"yon": "SAT",
+"fiyat": 0.585,
+"zaman": "17.12.2026 17:00",
+"metin": "M7 ★ W%50 kırmızı 30.11.26 0.57700 · ★ POI ilk temas · kapanış üstte (geçti)",
+"mid": 806,
+"ts": 1797519922.4674013
+},
+"391b94bb": {
+"coin": "WLD",
+"tf": "1H",
+"modul": "M8",
+"yon": "SAT",
+"fiyat": 0.2334205,
+"zaman": "17.12.2026 17:00",
+"metin": "1H M8 ZZ1 OTE SAT [0.22558–0.24072]",
+"mid": 807,
+"ts": 1797519926.3468695
+},
+"080f7ada": {
+"coin": "NIGHT",
+"tf": "1H",
+"modul": "M8",
+"yon": "SAT",
+"fiyat": 0.0354232,
+"zaman": "17.12.2026 17:00",
+"metin": "1H M8 ZZ2 OTE SAT · 0.035423",
+"mid": 808,
+"ts": 1797519930.285862
+},
+"6562e79c": {
+"coin": "ATOM",
+"tf": "1H",
+"modul": "M3",
+"yon": "AL",
+"fiyat": 0.929,
+"zaman": "17.12.2026 17:00",
+"metin": "1H M3 çift yutan OB+ · 0.92900",
+"mid": 809,
+"ts": 1797519934.1738172
+},
+"da55c5af": {
+"coin": "ETHFI",
+"tf": "1H",
+"modul": "M8",
+"yon": "SAT",
+"fiyat": 0.375988,
+"zaman": "17.12.2026 17:00",
+"metin": "1H M8 ZZ1 OTE SAT [0.36958–0.38195]",
+"mid": 810,
+"ts": 1797519938.4264517
+},
+"d67391f0": {
+"coin": "EURUSD",
+"tf": "1H",
+"modul": "M9",
+"yon": "AL",
+"fiyat": 1.0714668035507202,
+"zaman": "17.12.2026 17:00",
+"metin": "1H M9 demand ilk dönüş · 1.0715",
+"mid": 811,
+"ts": 1797519942.2359185
 }
 }
