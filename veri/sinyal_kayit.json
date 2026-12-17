@@ -1329,5 +1329,71 @@
 "metin": "1H M2 range · RH bölgesi teması · 0.067000 OTE✓ [0.067445–0.070856] KS✓ (PWH 0.067200)",
 "mid": 888,
 "ts": 1797534373.4504771
+},
+"53a61b74": {
+"coin": "SOL",
+"tf": "1H",
+"modul": "M2",
+"yon": "SAT",
+"fiyat": 58.3,
+"zaman": "17.12.2026 22:00",
+"metin": "1H M2 range · sapma dönüşü (lik. alındı) · 58.300",
+"mid": 889,
+"ts": 1797537911.9581082
+},
+"a272468a": {
+"coin": "LINK",
+"tf": "1H",
+"modul": "M2",
+"yon": "SAT",
+"fiyat": 7.59,
+"zaman": "17.12.2026 22:00",
+"metin": "1H M2 range · sapma dönüşü (lik. alındı) · 7.5900",
+"mid": 890,
+"ts": 1797537915.9629369
+},
+"7b09cf91": {
+"coin": "QNT",
+"tf": "1H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 119.2,
+"zaman": "17.12.2026 22:00",
+"metin": "1H M3 çift yutan OB- · 119.20 KS✓ (W açılış 119.38)",
+"mid": 891,
+"ts": 1797537919.9562395
+},
+"568080e9": {
+"coin": "DOT",
+"tf": "1H",
+"modul": "M2",
+"yon": "SAT",
+"fiyat": 0.581,
+"zaman": "17.12.2026 22:00",
+"metin": "1H M2 range · sapma dönüşü (lik. alındı) · 0.58100",
+"mid": 892,
+"ts": 1797537924.025663
+},
+"5ed54b1c": {
+"coin": "币安人生",
+"tf": "1H",
+"modul": "M3",
+"yon": "AL",
+"fiyat": 0.4889,
+"zaman": "17.12.2026 22:00",
+"metin": "1H M3 çalışmayan OB+ · ⚠ premium [0.47330–0.48890]",
+"mid": 893,
+"ts": 1797537928.5605986
+},
+"7f9ef85b": {
+"coin": "USDJPY",
+"tf": "8H",
+"modul": "M8",
+"yon": "AL",
+"fiyat": 161.34185775756836,
+"zaman": "17.12.2026 22:00",
+"metin": "8H M8 ZZ1 OTE AL [161.24–161.46]",
+"mid": 894,
+"ts": 1797537932.6214938
 }
 }
