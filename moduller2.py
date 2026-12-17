@@ -43,6 +43,7 @@ class OBPOI:
         self.PH = self.PL = self.PHb = self.PLb = None
         self.lastTyp = 0
         self.A, self.K, self.P, self.SW, self.ev = [], [], [], [], []
+        self.W = []      # 17.12: çalışmayan OB sinyalinden sonra kayıp seviyenin geri kazanımı izlenir
 
     def _sig(self, i, z, d, nm, zT, zB, acik, tag=""):
         self.ev.append(dict(key=f"{z['t0']}|{z['kind']}|{z['w']}|{d}", d=d, bi=i, top=zT, bot=zB, zs=z['t0'],
@@ -74,6 +75,8 @@ class OBPOI:
             else:
                 self.PL, self.lastTyp = r['lp'], -1
         eqN = None if self.PH is None or self.PL is None else (self.PH + self.PL) / 2
+
+        self._izle_adim(i, c)
 
         # ── mevcut ana OB'ler
         for z in list(reversed(self.A)):
@@ -123,7 +126,7 @@ class OBPOI:
                 if w == 0 and z['zT'] is not None:
                     ac[0] += f" Giriş bölgesi {fmt(qB)}–{fmt(qT)}."
                 if not seqN:                      # sıralı OB: yakın olan sinyal vermez, uzak olana temasta sinyal
-                    self._sig(i, z, d, z['nm'] + pos, qT, qB, ac)
+                    self._sig(i, z, d, z['nm'] + pos, qT, qB, ac, tag=self._izle(i, z, d) if w == 1 else "")
                 if w == 1:
                     self.A.remove(z)
             elif isOut:
@@ -247,7 +250,8 @@ class OBPOI:
                     z2 is not z and z2['w'] == 0 and z2['d'] == d and z2['n'] == 0 and abs(z2['bn'] - z['bn']) <= 30
                     and ((z2['top'] < bt) if d == 1 else (z2['bot'] > tp)) for z2 in self.K)
                 if not seqK:
-                    self._sig(i, z, d, z['nm'], qT, qB, ACIK_OB["çift" if z['ty'] == 1 else "KYK"] if w == 0 else ACIK_OB["çalışmayan"])
+                    self._sig(i, z, d, z['nm'], qT, qB, ACIK_OB["çift" if z['ty'] == 1 else "KYK"] if w == 0 else ACIK_OB["çalışmayan"],
+                              tag=self._izle(i, z, d) if w == 1 else "")
                     if w == 0 and z['ty'] == 1 and z.get('sw') == 1:
                         self.ev[-1]['b1'] = True
                 if w == 1:
@@ -300,6 +304,35 @@ class OBPOI:
                     if len(self.K) > 60:
                         self.K.pop(0)
                 self.P.remove(p)
+
+    def _izle(self, i, z, d):
+        """Çalışmayan OB sinyali (17.12, kullanıcı): sinyal mumunun GÖVDE kapanışı kayıp seviyeye göre not edilir;
+        sonra kayıp seviye 2 gövde kapanışıyla geri kazanılırsa (hoca D13) 'iptal → ters yön bekleniyor' olayı gelir.
+        Kayıp seviye: eski talep (şimdi SAT) → kutu ALTI · eski arz (şimdi AL) → kutu ÜSTÜ."""
+        lvl = z['bot'] if d == -1 else z['top']
+        c = self.B['c'][i]
+        geri = c > lvl if d == -1 else c < lvl
+        self.W.append(dict(d=d, lvl=lvl, n=1 if geri else 0, bi=i, t0=z['t0'], kind=z['kind'], nm=z['nm']))
+        yer = "üstünde" if d == -1 else "altında"
+        if geri:
+            return f"⚠ gövde {fmt(lvl)} {yer} kapandı (geri kazanım 1/2)"
+        return f"gövde {fmt(lvl)} {'altında' if d == -1 else 'üstünde'} ✓"
+
+    def _izle_adim(self, i, c, en_cok=1):      # sinyal mumu + 1 mum (kullanıcı 18.12)
+        for w in list(self.W):
+            if i <= w['bi']:
+                continue
+            d, lvl = w['d'], w['lvl']
+            w['n'] = w['n'] + 1 if (c > lvl if d == -1 else c < lvl) else 0
+            if w['n'] >= 2:
+                eski, yeni = ("SAT", "AL") if d == -1 else ("AL", "SAT")
+                self.ev.append(dict(key=f"{w['t0']}|{w['kind']}|iptal|{d}|{w['bi']}", d=-d, bi=i, top=lvl, bot=lvl, zs=w['t0'],
+                                    ad=f"M3 {w['nm']}: {eski} iptal → {yeni} için bekleniyor", tur="iptal", sig_t=self.B['t'][w['bi']],
+                                    tag=f"2 gövde {fmt(lvl)} {'üstünde' if d == -1 else 'altında'} kapandı (kayıp seviye geri alındı)",
+                                    acik=None))
+                self.W.remove(w)
+            elif i - w['bi'] >= en_cok:
+                self.W.remove(w)
 
     def _flip(self, z):
         z['w'], z['d'], z['n'], z['in'] = 1, -z['d'], 0, 0

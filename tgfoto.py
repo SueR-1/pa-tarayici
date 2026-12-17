@@ -14,6 +14,7 @@ VERI = os.environ.get("VERI_KLASORU", os.path.join(KLASOR, "veri"))
 KAYIT = os.path.join(VERI, "sinyal_kayit.json")
 DEGER = os.path.join(VERI, "degerlendirme.csv")
 OFFSET = os.path.join(VERI, "tg_offset.txt")
+DURUM = os.path.join(VERI, "tg_son.json")      # son okumanın sayımı (içerik / sohbet numarası yazılmaz)
 API = os.environ.get("TG_API", "https://api.telegram.org")
 TR = dt.timezone(dt.timedelta(hours=3))
 SONUC = {"o": "dogru", "y": "yanlis", "g": "girmedim"}
@@ -73,7 +74,7 @@ def foto_gonder(png_yolu, caption, sid, bilgi):
                                  reply_markup=json.dumps(dugme)), dosya=(os.path.basename(png_yolu), veri))
     mid = r["result"]["message_id"]
     k = _oku(KAYIT, {})
-    k[sid] = dict(bilgi, mid=mid, ts=time.time())
+    k[sid] = dict(bilgi, mid=mid, ts=time.time(), chat=r["result"].get("chat", {}).get("id"))
     kayit_yaz(k)
     return mid
 
@@ -89,6 +90,13 @@ def _satir_yaz(sid, sonuc, notu, b):
                     b.get("modul", ""), b.get("yon", ""), b.get("fiyat", ""), b.get("zaman", ""), b.get("metin", "")])
 
 
+def _bizim(sohbet, chat, kayit):
+    """Gelen güncelleme bizim sohbetten mi? Gönderimde dönen numara ya da TG_CHAT (numara / @ad)."""
+    hedef = str(chat).strip()
+    kimlik = {str(sohbet.get("id")), "@" + str(sohbet.get("username", ""))}
+    return hedef in kimlik or any(v.get("chat") == sohbet.get("id") for v in kayit.values())
+
+
 def cevaplari_isle():
     """getUpdates: buton basışları + resme yanıt notları → degerlendirme.csv. İşlenen sayıyı döner."""
     tok, chat = _tok()
@@ -102,11 +110,19 @@ def cevaplari_isle():
     kayit = _oku(KAYIT, {})
     mid_id = {v.get("mid"): i for i, v in kayit.items()}
     n, son = 0, None
+    say = {"gelen": len(r.get("result", [])), "dugme": 0, "mesaj": 0, "baska_sohbet": 0, "hata": ""}
     for u in r.get("result", []):
         son = u["update_id"]
         try:
             cq = u.get("callback_query")
-            if cq and str(cq["message"]["chat"]["id"]) == str(chat) and cq.get("data", "").startswith("v|"):
+            m = u.get("message")
+            gelen = (cq or {}).get("message") or m
+            say["dugme"] += bool(cq)
+            say["mesaj"] += bool(m)
+            if not gelen or not _bizim(gelen["chat"], chat, kayit):
+                say["baska_sohbet"] += 1
+                continue
+            if cq and cq.get("data", "").startswith("v|"):
                 _, sid, k = cq["data"].split("|")
                 b = kayit.get(sid, {})
                 _satir_yaz(sid, SONUC[k], "", b)
@@ -118,16 +134,19 @@ def cevaplari_isle():
                 except Exception:  # noqa: BLE001
                     pass
                 continue
-            m = u.get("message")
-            if m and str(m["chat"]["id"]) == str(chat) and m.get("text") and m.get("reply_to_message"):
-                sid = mid_id.get(m["reply_to_message"]["message_id"])
-                if sid:
-                    _satir_yaz(sid, "not", m["text"].replace("\n", " ")[:300], kayit.get(sid, {}))
-                    n += 1
-        except Exception:  # noqa: BLE001
+            if m and m.get("text") and not m["text"].startswith("/"):
+                # yanıt değilse de not kaybolmasın: id boş yazılır
+                sid = mid_id.get((m.get("reply_to_message") or {}).get("message_id"), "")
+                _satir_yaz(sid, "not", m["text"].replace("\n", " ")[:300], kayit.get(sid, {}))
+                n += 1
+        except Exception as e:  # noqa: BLE001
+            say["hata"] = type(e).__name__
             continue
     if son is not None:
         os.makedirs(VERI, exist_ok=True)
         with open(OFFSET, "w") as f:
             f.write(str(son + 1))
+        say.update(yazilan=n, zaman_TR=dt.datetime.now(TR).strftime("%d.%m.%Y %H:%M"))
+        with open(DURUM, "w", encoding="utf-8") as f:
+            json.dump(say, f, ensure_ascii=False)
     return n

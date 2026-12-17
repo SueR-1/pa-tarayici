@@ -422,6 +422,10 @@ def tara(bars, dur, poi_tf=None, yon=False, trend=None):
                             sent6.add(z['key'])
                             if not yon and kapali(x, tf, z):
                                 continue
+                            if z.get('tur') == "iptal":       # 17.12: çalışmayan OB sinyali geri kazanımla iptal
+                                ekle(t0, "iptal", z['d'], z['ad'] + _rng(z), c, tf=tf, px=z['top'], ad=z['ad'],
+                                     tag=z['tag'] + " · sinyal " + _ts(z['sig_t']))
+                                continue
                             poiT = getattr(x, 'poi', True) and not isinstance(x, LIK)
                             ek_ = lqtag(tf, z['d'], j) + ote(ms, tf, z['d'], h, l) + m7.ks(Hb, n, z['d']) if poiT else ""
                             ekle(t0, "sinyal", z['d'], z['ad'] + _rng(z) + z['tag'] + ek_,
@@ -536,6 +540,26 @@ def _modul(o):
     return "M" + m.group(1) if m else None
 
 
+def _choch(tf, d):
+    """İptal mesajındaki LTF CHoCH kuralları (hoca D11–D15 · Efloud §2, §5). d = beklenen yeni yön."""
+    ltf = "15dk" if tf in ("1H", "4H") else "1H"
+    if d == 1:
+        swing, sahte, stop, sfp = ("son dibi yaptıran tepenin ÜSTÜNDE", "düşüşü başlatan ana arzın üstü",
+                                   "süpürülen son dibin altı", "dip süpürme (SFP) / kaybedilen seviyenin geri alımı")
+    else:
+        swing, sahte, stop, sfp = ("son tepeyi yaptıran dibin ALTINDA", "yükselişi başlatan ana talebin altı",
+                                   "süpürülen son tepenin üstü", "tepe süpürme (SFP) / kazanılan seviyenin geri kaybı")
+    return "\n".join([
+        f"LTF onay: {ltf} CHoCH",
+        f"Hoca: {swing} en az 2 gövde kapanışı (fitil yetmez).",
+        f"• Ara tepe / dip kırılımı sahte olabilir; asıl kırılım {sahte}.",
+        f"• Stop: {stop.replace('süpürülen son', 'likiditeyi alan en uç')}.",
+        f"Efloud: MSS / breaker / mitigation · {sfp}.",
+        f"• Giriş kırılımdan sonraki geri çekilmede (pullback) · stop {stop}.",
+        "• Onay oluşmazsa işlem yok.",
+    ])
+
+
 def _satir(o, sembol=""):
     if o['tur'] == "yon":
         return f"🧭 {o['metin']}"
@@ -557,6 +581,13 @@ def _satir(o, sembol=""):
         if md in DOGRULA:
             sat.append("\nDoğrula: " + DOGRULA[md])
         return "\n".join(sat)
+    if o['tur'] == "iptal":
+        tf = o.get('tf') or ""
+        ad = o.get('ad') or o['metin']
+        ad = ad[len(tf) + 1:] if tf and ad.startswith(tf + " ") else ad
+        bek = "🟢 AL bekleniyor" if o['yon'] == 1 else "🔴 SAT bekleniyor"
+        return "\n".join([" · ".join(x for x in ("⛔ SİNYAL İPTAL", sembol, tf, bek) if x), ad,
+                          "Not: " + (o.get('tag') or "").strip(" ·"), "", _choch(tf, o['yon'])])
     ok = "↓ desteğe" if o['yon'] == 1 else "↑ dirence"
     return f"👀 YAKLAŞTI {ok} · {sembol} · {o['metin']} · %{o['uzak']:.2f} uzakta"
 
@@ -702,7 +733,7 @@ def mesaj(olaylar, kaynak, sinir=3800, endeks=None, ctr=None):
     for coin, o in olaylar:
         by.setdefault(o['t'], {}).setdefault(coin, []).append(o)
     out = []
-    sira = {"yon": 0, "sinyal": 1, "yakin": 2}
+    sira = {"yon": 0, "sinyal": 1, "iptal": 1, "yakin": 2}
     for t in sorted(by):
         if endeks:
             bas = f"🧭🧭 <b>PİYASA YÖNÜ</b> · {_ts(t)}–{_ts(t + H1)[-5:]} TR\n{_yon_tablosu(*endeks)}"
