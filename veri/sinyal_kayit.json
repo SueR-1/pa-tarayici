@@ -1164,5 +1164,38 @@
 "metin": "8H M3 çalışmayan OB- · ⚠ discount [1.0500–1.1160] KS✓ (W açılış = Geçen W açılış 1.0580)",
 "mid": 870,
 "ts": 1797527290.927139
+},
+"5cc2173d": {
+"coin": "TRX",
+"tf": "1H",
+"modul": "M8",
+"yon": "SAT",
+"fiyat": 0.2815365,
+"zaman": "17.12.2026 20:00",
+"metin": "1H M8 ZZ2 OTE SAT · 0.28154",
+"mid": 873,
+"ts": 1797530724.9254937
+},
+"5e7ab189": {
+"coin": "DOT",
+"tf": "1H",
+"modul": "M8",
+"yon": "SAT",
+"fiyat": 0.61087,
+"zaman": "17.12.2026 20:00",
+"metin": "1H M8 ZZ1 OTE SAT [0.59225–0.62820]",
+"mid": 874,
+"ts": 1797530728.8844593
+},
+"322cd251": {
+"coin": "ICP",
+"tf": "1H",
+"modul": "M9",
+"yon": "SAT",
+"fiyat": 1.488,
+"zaman": "17.12.2026 20:00",
+"metin": "1H M9 supply ilk dönüş · 1.4880 KS✓ (W açılış 1.4890)",
+"mid": 875,
+"ts": 1797530733.4365106
 }
 }
