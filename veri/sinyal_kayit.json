@@ -2598,5 +2598,113 @@
 "mid": 1010,
 "ts": 1797581118.9157996,
 "chat": 1059008582
+},
+"e790cd53": {
+"coin": "HBAR",
+"tf": "4H",
+"modul": "M4",
+"yon": "AL",
+"fiyat": 0.04675,
+"zaman": "18.12.2026 11:00",
+"metin": "4H M4 FVG+ [0.046420–0.046750] · 1. temas (%51+ doldu → kullanıldı) ⚠ trend tersi",
+"mid": 1012,
+"ts": 1797584714.0756826,
+"chat": 1059008582
+},
+"095afa6c": {
+"coin": "HBAR",
+"tf": "8H",
+"modul": "M4",
+"yon": "AL",
+"fiyat": 0.04675,
+"zaman": "18.12.2026 11:00",
+"metin": "8H M4 FVG+ [0.045420–0.046750] · 1. temas ⚠ trend tersi",
+"mid": 1013,
+"ts": 1797584718.1440828,
+"chat": 1059008582
+},
+"eadb202f": {
+"coin": "JST",
+"tf": "1H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 0.16161,
+"zaman": "18.12.2026 11:00",
+"metin": "1H M3 çalışmayan OB- [0.16161–0.16245]⚠ gövde 0.16161 üstünde kapandı (geri kazanım 1/2) lik.✓ (3 mum önce)",
+"mid": 1014,
+"ts": 1797584722.0821674,
+"chat": 1059008582
+},
+"1b68de3d": {
+"coin": "NEXO",
+"tf": "8H",
+"modul": "M4",
+"yon": "AL",
+"fiyat": 0.518,
+"zaman": "18.12.2026 11:00",
+"metin": "8H M4 FVG+ [0.51300–0.51800] · 1. temas (%51+ doldu → kullanıldı) ⚠ trend tersi",
+"mid": 1015,
+"ts": 1797584726.0213473,
+"chat": 1059008582
+},
+"8e3f8d93": {
+"coin": "GBPUSD",
+"tf": "1H",
+"modul": "M8",
+"yon": "AL",
+"fiyat": 1.2776230478286743,
+"zaman": "18.12.2026 11:00",
+"metin": "1H M8 ZZ1 OTE AL [1.2772–1.2781]",
+"mid": 1016,
+"ts": 1797584730.3691335,
+"chat": 1059008582
+},
+"e79ca4c8": {
+"coin": "GBPUSD",
+"tf": "4H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 1.2816076278686523,
+"zaman": "18.12.2026 11:00",
+"metin": "4H M3 çalışmayan OB- [1.2816–1.2849]gövde 1.2816 altında ✓",
+"mid": 1017,
+"ts": 1797584734.4922612,
+"chat": 1059008582
+},
+"a1357f06": {
+"coin": "GBPUSD",
+"tf": "4H",
+"modul": "M8",
+"yon": "SAT",
+"fiyat": 1.2823920130729676,
+"zaman": "18.12.2026 11:00",
+"metin": "4H M8 ZZ2 OTE SAT · 1.2824",
+"mid": 1018,
+"ts": 1797584738.5680482,
+"chat": 1059008582
+},
+"1cda120e": {
+"coin": "GBPUSD",
+"tf": "8H",
+"modul": "M9",
+"yon": "SAT",
+"fiyat": 1.2813942432403564,
+"zaman": "18.12.2026 11:00",
+"metin": "8H M9 supply ilk dönüş · 1.2814",
+"mid": 1019,
+"ts": 1797584742.6852098,
+"chat": 1059008582
+},
+"09046370": {
+"coin": "USDCAD",
+"tf": "1H",
+"modul": "M3",
+"yon": "SAT",
+"fiyat": 1.4431999921798706,
+"zaman": "18.12.2026 11:00",
+"metin": "1H M3 çalışmayan OB- · EQ ★ · ⚠ discount [1.4432–1.4451]gövde 1.4432 altında ✓",
+"mid": 1020,
+"ts": 1797584746.631329,
+"chat": 1059008582
 }
 }
