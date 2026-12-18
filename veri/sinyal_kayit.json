@@ -3342,5 +3342,65 @@
 "mid": 1078,
 "ts": 1797613639.8339646,
 "chat": 1059008582
+},
+"b56d5543": {
+"coin": "BNB",
+"tf": "4H",
+"modul": "M9",
+"yon": "AL",
+"fiyat": 441.0,
+"zaman": "18.12.2026 23:00",
+"metin": "4H M9 demand ilk dönüş · 441.00",
+"mid": 1079,
+"ts": 1797627999.6787314,
+"chat": 1059008582
+},
+"87d52adc": {
+"coin": "LINK",
+"tf": "4H",
+"modul": "M2",
+"yon": "SAT",
+"fiyat": 7.762,
+"zaman": "18.12.2026 23:00",
+"metin": "4H M2 range · sapma dönüşü (lik. alındı) · 7.7620 KS✓ (PWH 7.7620)",
+"mid": 1080,
+"ts": 1797628004.2011669,
+"chat": 1059008582
+},
+"871f65fe": {
+"coin": "ALGO",
+"tf": "4H",
+"modul": "M4",
+"yon": "SAT",
+"fiyat": 0.1077,
+"zaman": "18.12.2026 23:00",
+"metin": "4H M4 FVG- [0.10770–0.10800] · 1. temas (%51+ doldu → kullanıldı) ⚠ trend tersi",
+"mid": 1081,
+"ts": 1797628008.3207312,
+"chat": 1059008582
+},
+"dcc1f650": {
+"coin": "CAKE",
+"tf": "4H",
+"modul": "M9",
+"yon": "AL",
+"fiyat": 1.409,
+"zaman": "18.12.2026 23:00",
+"metin": "4H M9 demand ilk dönüş · 1.4090",
+"mid": 1082,
+"ts": 1797628014.375621,
+"chat": 1059008582
+},
+"d13096c3": {
+"coin": "APT",
+"tf": "4H",
+"modul": "M8",
+"yon": "SAT",
+"fiyat": 0.3759595,
+"zaman": "18.12.2026 23:00",
+"metin": "4H M8 ZZ2 OTE SAT · 0.37596",
+"mid": 1083,
+"ts": 1797628018.727581,
+"chat": 1059008582
 }
 }
