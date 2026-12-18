@@ -46,6 +46,7 @@ jobs:
           EK_COINLER: ${{ vars.EK_COINLER || 'ATOM,OP,APT' }}
           ENDEKS: ${{ vars.ENDEKS || '1' }}
           POI_TF: ${{ vars.POI_TF || '1H,4H,8H,12H,1G,2G,3G' }}
+          KAPALI_TF: ${{ vars.KAPALI_TF || '1H' }}
           YAKLAS_YUZDE: ${{ vars.YAKLAS_YUZDE || '0.5' }}
           RESIM: ${{ vars.RESIM || '1' }}
           MAX_RESIM: ${{ vars.MAX_RESIM || '40' }}

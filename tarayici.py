@@ -356,6 +356,15 @@ def kapali(x, tf, z):
     return False
 
 
+# 18.12 (kullanıcı): 1H sinyalleri kapalı (karmaşa). Yeniden açmak: repo değişkeni KAPALI_TF=yok
+KAPALI_TF = [x.strip() for x in os.environ.get("KAPALI_TF", "1H").split(",") if x.strip()]
+
+
+def _kapali_tf(o):
+    tf = o.get("tf") or (o["metin"].split(" ", 1)[0] if o["tur"] == "yon" else None)
+    return tf in KAPALI_TF
+
+
 def tara(bars, dur, poi_tf=None, yon=False, trend=None):
     """1H geçmişini yürüt; olay: dict(t=1H mum açılışı, tur, yon, metin, fiyat[, uzak]).
     yon=True (endeksler): ayrıca her TF'de yapı dönüşü (MSS) olayı; trend dict'ine son yön yazılır."""
@@ -1038,6 +1047,9 @@ def main(argv):
     bas = max(durum.get("son_mum", son - H1), son - 24 * H1)    # en fazla son 24 saat (GitHub zamanlaması 9-13 saat gecikebiliyor)
     yeni_y = [x for x in yon_ol if bas < x[1]['t'] <= son]
     yeni = [x for x in tum if bas < x[1]['t'] <= son]
+    # 18.12 (kullanıcı): kapalı TF sinyalleri gönderilmez (hesaplar yine yapılır)
+    yeni_y = [x for x in yeni_y if not _kapali_tf(x[1])]
+    yeni = [x for x in yeni if not _kapali_tf(x[1])]
     m_y = mesaj(yeni_y, kaynak[2], endeks=(trendler, efiyat))
     if RESIM and mod != "--kuru" and os.environ.get("TG_TOKEN"):
         try:
