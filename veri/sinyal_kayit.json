@@ -5382,5 +5382,113 @@
 "mid": 1259,
 "ts": 1797743159.84353,
 "chat": 1059008582
+},
+"a3d6f53c": {
+"coin": "XRP",
+"tf": "8H",
+"modul": "M9",
+"yon": "AL",
+"fiyat": 0.7805,
+"zaman": "20.12.2026 11:00",
+"metin": "8H M9 demand ilk dönüş · 0.78050",
+"mid": 1261,
+"ts": 1797757511.2585905,
+"chat": 1059008582
+},
+"020f2e13": {
+"coin": "ADA",
+"tf": "8H",
+"modul": "M4",
+"yon": "AL",
+"fiyat": 0.1312,
+"zaman": "20.12.2026 11:00",
+"metin": "8H M4 FVG+ [0.12960–0.13120] · 1. temas (%51+ doldu → kullanıldı) ⚠ trend tersi",
+"mid": 1262,
+"ts": 1797757515.4816344,
+"chat": 1059008582
+},
+"ea4da9cf": {
+"coin": "TAO",
+"tf": "8H",
+"modul": "M4",
+"yon": "AL",
+"fiyat": 175.2,
+"zaman": "20.12.2026 11:00",
+"metin": "8H M4 FVG+ [165.60–175.20] · 1. temas ⚠ trend tersi",
+"mid": 1263,
+"ts": 1797757519.879107,
+"chat": 1059008582
+},
+"16e5db79": {
+"coin": "SHIB",
+"tf": "8H",
+"modul": "M4",
+"yon": "AL",
+"fiyat": 3.23e-06,
+"zaman": "20.12.2026 11:00",
+"metin": "8H M4 FVG+ [0.0000032100–0.0000032300] · 1. temas ⚠ trend tersi KS✓ (W açılış 0.0000032600, Geçen W açılış 0.0000032400)",
+"mid": 1264,
+"ts": 1797757524.0934293,
+"chat": 1059008582
+},
+"0511da1a": {
+"coin": "DOT",
+"tf": "8H",
+"modul": "M4",
+"yon": "AL",
+"fiyat": 0.583,
+"zaman": "20.12.2026 11:00",
+"metin": "8H M4 FVG+ [0.58100–0.58300] · 1. temas ⚠ trend tersi",
+"mid": 1265,
+"ts": 1797757528.2607465,
+"chat": 1059008582
+},
+"42ae3e14": {
+"coin": "RENDER",
+"tf": "8H",
+"modul": "M9",
+"yon": "AL",
+"fiyat": 1.071,
+"zaman": "20.12.2026 11:00",
+"metin": "8H M9 demand ilk dönüş · 1.0710",
+"mid": 1266,
+"ts": 1797757532.3450148,
+"chat": 1059008582
+},
+"875bc4ab": {
+"coin": "NEXO",
+"tf": "8H",
+"modul": "M9",
+"yon": "SAT",
+"fiyat": 0.524,
+"zaman": "20.12.2026 11:00",
+"metin": "8H M9 supply ilk dönüş · 0.52400 KS✓ (W açılış 0.52700, Geçen W açılış 0.52900)",
+"mid": 1267,
+"ts": 1797757536.5249205,
+"chat": 1059008582
+},
+"b1813cf3": {
+"coin": "ATOM",
+"tf": "8H",
+"modul": "M4",
+"yon": "AL",
+"fiyat": 0.956,
+"zaman": "20.12.2026 11:00",
+"metin": "8H M4 FVG+ [0.94500–0.95600] · 1. temas ⚠ trend tersi",
+"mid": 1268,
+"ts": 1797757540.6201825,
+"chat": 1059008582
+},
+"a2d252bd": {
+"coin": "APT",
+"tf": "8H",
+"modul": "M4",
+"yon": "AL",
+"fiyat": 0.3631,
+"zaman": "20.12.2026 11:00",
+"metin": "8H M4 FVG+ [0.35470–0.36310] · 1. temas ⚠ trend tersi",
+"mid": 1269,
+"ts": 1797757545.1479874,
+"chat": 1059008582
 }
 }
