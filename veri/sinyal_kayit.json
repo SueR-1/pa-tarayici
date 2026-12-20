@@ -5730,5 +5730,29 @@
 "mid": 1289,
 "ts": 1797786382.2740874,
 "chat": 1059008582
+},
+"1477d7d4": {
+"coin": "STRK",
+"tf": "4H",
+"modul": "M4",
+"yon": "SAT",
+"fiyat": 0.05425,
+"zaman": "20.12.2026 23:00",
+"metin": "4H M4 FVG- [0.054250–0.055600] · 1. temas (%51+ doldu → kullanıldı) ⚠ trend tersi",
+"mid": 1291,
+"ts": 1797800709.698258,
+"chat": 1059008582
+},
+"60ff5ea8": {
+"coin": "STRK",
+"tf": "4H",
+"modul": "M2",
+"yon": "AL",
+"fiyat": 0.05156,
+"zaman": "20.12.2026 23:00",
+"metin": "4H M2 range · EQ hacimli geçiş ↑ (hacim ×1.8) · 0.051560",
+"mid": 1292,
+"ts": 1797800713.8956006,
+"chat": 1059008582
 }
 }
