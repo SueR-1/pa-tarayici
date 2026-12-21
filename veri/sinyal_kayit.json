@@ -7110,5 +7110,65 @@
 "mid": 1415,
 "ts": 1797872848.219588,
 "chat": 1059008582
+},
+"9e04a02b": {
+"coin": "HYPE",
+"tf": "4H",
+"modul": "M4",
+"yon": "AL",
+"fiyat": 64.76,
+"zaman": "21.12.2026 23:00",
+"metin": "4H M4 FVG+ [63.900–64.760] · 1. temas ⚠ trend tersi",
+"mid": 1418,
+"ts": 1797887131.603551,
+"chat": 1059008582
+},
+"ea4da35e": {
+"coin": "HBAR",
+"tf": "4H",
+"modul": "M9",
+"yon": "AL",
+"fiyat": 0.04475,
+"zaman": "21.12.2026 23:00",
+"metin": "4H M9 demand ilk dönüş · 0.044750",
+"mid": 1419,
+"ts": 1797887135.614972,
+"chat": 1059008582
+},
+"7d91d8ab": {
+"coin": "SKY",
+"tf": "4H",
+"modul": "M2",
+"yon": "AL",
+"fiyat": 0.045515,
+"zaman": "21.12.2026 23:00",
+"metin": "4H M2 range · EQ hacimli geçiş ↑ (hacim ×1.7) · 0.045515",
+"mid": 1420,
+"ts": 1797887139.6277223,
+"chat": 1059008582
+},
+"e09e09b7": {
+"coin": "MORPHO",
+"tf": "4H",
+"modul": "M4",
+"yon": "AL",
+"fiyat": 1.587,
+"zaman": "21.12.2026 23:00",
+"metin": "4H M4 FVG+ [1.5330–1.5870] · 1. temas ⚠ trend tersi",
+"mid": 1421,
+"ts": 1797887143.6755967,
+"chat": 1059008582
+},
+"47084c6e": {
+"coin": "JUP",
+"tf": "4H",
+"modul": "M4",
+"yon": "AL",
+"fiyat": 0.1859,
+"zaman": "21.12.2026 23:00",
+"metin": "4H M4 FVG+ [0.18290–0.18590] · 1. temas ⚠ trend tersi",
+"mid": 1422,
+"ts": 1797887147.6974459,
+"chat": 1059008582
 }
 }
