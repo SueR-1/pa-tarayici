@@ -2,10 +2,8 @@ name: PA tarayici (saatlik)
 
 on:
   schedule:
-    - cron: "3 * * * *"        # her saat başı +3 dk (UTC)
+    - cron: "3 * * * *"        # her saat başı +3 dk (UTC) — 1H mumu kapandıktan sonra
   workflow_dispatch:            # Actions sekmesinden elle çalıştırma
-  push:
-    paths: [tara.mjs, .github/workflows/tara.yml]
 
 permissions:
   contents: write            # veri/ (değerlendirme kaydı) repoya yazılır
@@ -21,36 +19,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # sinyal hesabı sitedeki modül kodlarıyla yapılır (grafikte ne görünüyorsa o gelir)
-      - uses: actions/checkout@v4
-        with:
-          repository: SueR-1/openchart-studio
-          ref: gelistirme
-          path: site
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
+      - name: Bağımlılıklar (forex verisi)
+        run: pip install yfinance numpy matplotlib
 
-      # ✅ ❌ ➖ butonları ve yanıt notları → veri/degerlendirme.csv
-      - name: Telegram cevaplarını işle
-        continue-on-error: true
-        env:
-          TG_TOKEN: ${{ secrets.TG_TOKEN }}
-          TG_CHAT: ${{ secrets.TG_CHAT }}
-        run: python -c "import tgfoto; print(tgfoto.cevaplari_isle())"
-
-      # gonderilen.json = daha önce bildirilen sinyaller (aynı sinyal iki kez gelmesin)
+      # durum.json = en son bildirilen 1H mumu (aynı olay iki kez gelmesin)
       - name: Durumu geri yükle
         uses: actions/cache/restore@v4
         with:
-          path: gonderilen.json
-          key: gonderilen-${{ github.run_id }}
-          restore-keys: gonderilen-
+          path: |
+            durum.json
+            cg_yedek.json
+          key: durum-${{ github.run_id }}
+          restore-keys: durum-
 
       - name: Tara ve bildir
         env:
@@ -60,15 +44,24 @@ jobs:
           COINLER: ${{ vars.COINLER }}
           COIN_SAYISI: ${{ vars.COIN_SAYISI || '50' }}
           EK_COINLER: ${{ vars.EK_COINLER || 'ATOM,OP,APT' }}
-        run: node tara.mjs
+          ENDEKS: ${{ vars.ENDEKS || '1' }}
+          POI_TF: ${{ vars.POI_TF || '1H,4H,8H,12H,1G,2G,3G' }}
+          KAPALI_TF: ${{ vars.KAPALI_TF || '1H' }}
+          YAKLAS_YUZDE: ${{ vars.YAKLAS_YUZDE || '0.5' }}
+          RESIM: ${{ vars.RESIM || '1' }}
+          MAX_RESIM: ${{ vars.MAX_RESIM || '40' }}
+        run: python tarayici.py
 
       - name: Durumu kaydet
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: gonderilen.json
-          key: gonderilen-${{ github.run_id }}
+          path: |
+            durum.json
+            cg_yedek.json
+          key: durum-${{ github.run_id }}
 
+      # veri/degerlendirme.csv (✅ ❌ ➖ + notlar) ve sinyal_kayit.json repoya yazılır
       - name: Değerlendirme kaydını repoya yaz
         if: always()
         run: |
