@@ -4,6 +4,8 @@ on:
   schedule:
     - cron: "3 * * * *"        # her saat başı +3 dk (UTC) — 1H mumu kapandıktan sonra
   workflow_dispatch:            # Actions sekmesinden elle çalıştırma
+  push:
+    paths: [tara.mjs, .github/workflows/tara.yml]
 
 permissions:
   contents: write            # veri/ (değerlendirme kaydı) repoya yazılır
@@ -19,15 +21,80 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # SITE_TOKEN (openchart-studio için salt okunur anahtar) varsa yeni tarayıcı, yoksa eskisi çalışır
+      - name: Site anahtarı var mı
+        id: kod
+        env:
+          SITE_TOKEN: ${{ secrets.SITE_TOKEN }}
+        run: echo "var=$([ -n "$SITE_TOKEN" ] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
+
+      # sinyal hesabı sitedeki modül kodlarıyla yapılır (grafikte ne görünüyorsa o gelir)
+      - uses: actions/checkout@v4
+        if: steps.kod.outputs.var == '1'
+        with:
+          repository: SueR-1/openchart-studio
+          ref: gelistirme
+          path: site
+          token: ${{ secrets.SITE_TOKEN }}
+
       - uses: actions/setup-python@v5
+        if: steps.kod.outputs.var == '1'
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        if: steps.kod.outputs.var == '1'
+        with:
+          node-version: "22"
+
+      # ✅ ❌ ➖ butonları ve yanıt notları → veri/degerlendirme.csv
+      - name: Telegram cevaplarını işle
+        if: steps.kod.outputs.var == '1'
+        continue-on-error: true
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+        run: python -c "import tgfoto; print(tgfoto.cevaplari_isle())"
+
+      # gonderilen.json = daha önce bildirilen sinyaller (aynı sinyal iki kez gelmesin)
+      - name: Durumu geri yükle
+        if: steps.kod.outputs.var == '1'
+        uses: actions/cache/restore@v4
+        with:
+          path: gonderilen.json
+          key: gonderilen-${{ github.run_id }}
+          restore-keys: gonderilen-
+
+      - name: Tara ve bildir
+        if: steps.kod.outputs.var == '1'
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          COINLER: ${{ vars.COINLER }}
+          COIN_SAYISI: ${{ vars.COIN_SAYISI || '50' }}
+          EK_COINLER: ${{ vars.EK_COINLER || 'ATOM,OP,APT' }}
+        run: node tara.mjs
+
+      - name: Durumu kaydet
+        if: always() && steps.kod.outputs.var == '1'
+        uses: actions/cache/save@v4
+        with:
+          path: gonderilen.json
+          key: gonderilen-${{ github.run_id }}
+
+      - uses: actions/setup-python@v5
+        if: steps.kod.outputs.var == '0'
         with:
           python-version: "3.12"
 
       - name: Bağımlılıklar (forex verisi)
+        if: steps.kod.outputs.var == '0'
         run: pip install yfinance numpy matplotlib
 
       # durum.json = en son bildirilen 1H mumu (aynı olay iki kez gelmesin)
       - name: Durumu geri yükle
+        if: steps.kod.outputs.var == '0'
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -37,6 +104,7 @@ jobs:
           restore-keys: durum-
 
       - name: Tara ve bildir
+        if: steps.kod.outputs.var == '0'
         env:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT: ${{ secrets.TG_CHAT }}
@@ -53,7 +121,7 @@ jobs:
         run: python tarayici.py
 
       - name: Durumu kaydet
-        if: always()
+        if: always() && steps.kod.outputs.var == '0'
         uses: actions/cache/save@v4
         with:
           path: |
