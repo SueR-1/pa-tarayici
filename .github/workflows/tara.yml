@@ -5,7 +5,7 @@ on:
     - cron: "3 * * * *"        # her saat başı +3 dk (UTC) — 1H mumu kapandıktan sonra
   workflow_dispatch:            # Actions sekmesinden elle çalıştırma
   push:
-    paths: [tara.mjs, .github/workflows/tara.yml]
+    paths: [tara.mjs, gonder.py, tekrar.txt, .github/workflows/tara.yml]
 
 permissions:
   contents: write            # veri/ (değerlendirme kaydı) repoya yazılır
@@ -48,6 +48,10 @@ jobs:
           node-version: "22"
 
       # ✅ ❌ ➖ butonları ve yanıt notları → veri/degerlendirme.csv
+      - name: Resim kütüphanesi
+        if: steps.kod.outputs.var == '1'
+        run: pip install matplotlib
+
       - name: Telegram cevaplarını işle
         if: steps.kod.outputs.var == '1'
         continue-on-error: true
@@ -74,7 +78,7 @@ jobs:
           COINLER: ${{ vars.COINLER }}
           COIN_SAYISI: ${{ vars.COIN_SAYISI || '50' }}
           EK_COINLER: ${{ vars.EK_COINLER || 'ATOM,OP,APT' }}
-        run: node tara.mjs
+        run: node tara.mjs && python gonder.py
 
       - name: Durumu kaydet
         if: always() && steps.kod.outputs.var == '1'

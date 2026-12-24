@@ -1,3 +1,4 @@
+// Gönderim gonder.py'de (resimli): burada yalnız cikti.json hazırlanır.
 // PA tarayıcı: sinyaller sitedeki (openchart-studio) modül kodlarıyla hesaplanır; grafikte ne görünüyorsa o gelir.
 //   node tara.mjs           → yeni sinyalleri Telegram / ntfy'ye gönder
 //   node tara.mjs --kuru    → gönderme, kayıt tutma; ekrana yaz
@@ -11,7 +12,6 @@ const KOK = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.resolve(process.env.SITE || path.join(KOK, 'site'));
 const KURU = process.argv.includes('--kuru');
 const DURUM = path.join(KOK, 'gonderilen.json');
-const KAYIT = path.join(KOK, 'veri', 'sinyal_kayit.json');
 const API = 'https://data-api.binance.vision/api/v3';
 const COIN_SAYISI = Number(process.env.COIN_SAYISI || 50);
 const EK = (process.env.EK_COINLER || 'ATOM,OP,APT').split(',').map((s) => s.trim()).filter(Boolean);
@@ -21,6 +21,7 @@ const GUN = 24 * SAAT;
 
 const mod = (ad) => import(pathToFileURL(path.join(SITE, 'js', 'plugins', 'pa', `${ad}.js`)).href);
 const { createContext } = await mod('paContext');
+const { knownSwings } = await mod('swingKontrol');
 
 // Grafik dilimine göre çalışanlar (her TF'de) ve kendi dilimi sabit olanlar (haftalık / aylık).
 const TF_MODELLER = [
@@ -108,6 +109,7 @@ function sinyaller(coin, tf, c, intervalMs, m) {
     .map((s) => ({
       coin, tf, model: m.isim, t: s.t, yon: s.signal === 'long' ? 'AL' : 'SAT', fiyat: s.entry,
       katman: (String(s.key).match(/ANA\+ARA|ANA|ARA/) || [''])[0], metin: s.text, tip: s.tip || '',
+      c: tf === '1W' || tf === '1M' ? { bars: c.slice(-200), swing: false } : { bars: c, swing: true },
       sid: crypto.createHash('md5').update(`${coin}|${tf}|${m.ad}|${s.signal}|${Number(s.entry).toPrecision(6)}`).digest('hex').slice(0, 8)
     }));
 }
@@ -142,25 +144,17 @@ function metin(o) {
   ].join('\n');
 }
 
-async function telegram(text, dugme) {
-  const { TG_TOKEN: tok, TG_CHAT: chat } = process.env;
-  if (!tok || !chat) return null;
-  const body = { chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true };
-  if (dugme) body.reply_markup = { inline_keyboard: [[['✅', 'o'], ['❌', 'y'], ['➖', 'g']].map(([t, k]) => ({ text: t, callback_data: `v|${dugme}|${k}` }))] };
-  for (let i = 0; i < 3; i += 1) {
-    const r = await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const j = await r.json();
-    if (j.ok) return j.result;
-    if (!j.parameters?.retry_after) throw new Error(`Telegram: ${j.description}`); // adres (token) yazdırılmaz
-    await new Promise((ok) => setTimeout(ok, (j.parameters.retry_after + 1) * 1000));
+// Resim için: son mumlar (sinyal ekranda kalacak kadar) ve ana / ara swing noktaları.
+function resimVerisi(o) {
+  const { bars, swing } = o.c;
+  const son = bars.slice(-130);
+  const veri = { mumlar: son.map((b) => [b.timestamp, b.open, b.high, b.low, b.close]), ana: [], ara: [] };
+  if (swing) {
+    const k = knownSwings(bars, bars.length - 2);
+    veri.ana = k.ana.map((q) => [bars[q.k].timestamp, q.p]);
+    veri.ara = k.ara.map((q) => [bars[q.k].timestamp, q.p]);
   }
-  throw new Error('Telegram: gönderilemedi');
-}
-
-async function ntfy(text) {
-  const konu = process.env.NTFY_TOPIC;
-  if (!konu) return;
-  await fetch(`https://ntfy.sh/${encodeURIComponent(konu)}`, { method: 'POST', body: text, headers: { Title: 'PA tarayici', Tags: 'chart_with_upwards_trend' } });
+  return veri;
 }
 
 const oku = (yol, vars) => { try { return JSON.parse(fs.readFileSync(yol, 'utf8')); } catch { return vars; } };
@@ -183,42 +177,24 @@ const ilk = !fs.existsSync(DURUM);
 const durum = oku(DURUM, {});
 const yeni = tum.filter((o) => !durum[o.sid]);
 
-if (KURU) {
-  const say = {};
-  for (const o of yeni) say[`${o.tf} ${o.model}`] = (say[`${o.tf} ${o.model}`] || 0) + 1;
-  console.log(say);
-  console.log(yeni.slice(-3).map(metin).join('\n\n'));
-  process.exit(0);
-}
 
-const kayit = oku(KAYIT, {});
-if (ilk) {
-  // ilk çalıştırma: geçmiş sinyaller yağmasın, yalnız kaydedilir
-  await telegram(`✅ Yeni tarayıcı kuruldu\n9 model · 4H 8H 12H 1G 2G 3G (+ haftalık / aylık) · ${liste.length} coin\nŞu an açık ${tum.length} sinyal atlandı; bundan sonra yalnız yeniler gelecek.`);
-  for (const o of yeni) durum[o.sid] = Date.now();
-} else {
-  for (const o of yeni.slice(0, MAX_MESAJ)) {
-    let r = null;
-    try { r = await telegram(metin(o), o.sid); } catch (e) { console.error(e.message); continue; } // sonraki saatte yeniden denenir
-    if (!r) break;
-    durum[o.sid] = Date.now();
-    kayit[o.sid] = {
-      coin: o.coin, tf: o.tf, modul: o.model, yon: o.yon, fiyat: o.fiyat, zaman: trZaman(o.t), metin: o.metin,
-      mid: r.message_id, ts: Date.now() / 1000, chat: r.chat?.id
-    };
-    await new Promise((ok) => setTimeout(ok, 1100));
-  }
-  const kalan = yeni.slice(MAX_MESAJ);
-  if (kalan.length) {
-    const satir = kalan.map((o) => `${o.yon} ${o.coin} ${o.tf} ${o.model} ${fmt(o.fiyat)}`);
-    for (let i = 0; i < satir.length; i += 60) await telegram(`➕ Diğer sinyaller\n${satir.slice(i, i + 60).join('\n')}`);
-    for (const o of kalan) durum[o.sid] = Date.now();
-  }
-  if (yeni.length) await ntfy(`${yeni.length} yeni sinyal\n${yeni.slice(0, 15).map((o) => `${o.yon} ${o.coin} ${o.tf} ${o.model}`).join('\n')}`);
-}
-console.log(`gönderilecek yeni: ${ilk ? 0 : yeni.length}`);
+// tekrar.txt değiştiyse şu an açık olan tüm sinyaller bir kez yeniden gönderilir
+const istek = fs.existsSync(path.join(KOK, 'tekrar.txt')) ? fs.readFileSync(path.join(KOK, 'tekrar.txt'), 'utf8').trim() : '';
+const hepsi = istek && durum._tekrar !== istek;
+const gidecek = hepsi ? tum : ilk ? [] : yeni;
+const secilen = gidecek.slice(-MAX_MESAJ);
+const cikti = secilen.map((o) => ({
+  sid: o.sid, coin: o.coin, tf: o.tf, yon: o.yon, fiyat: o.fiyat, fiyat_yazi: fmt(o.fiyat), t: o.t,
+  baslik: `${o.coin}USDT · ${o.tf} · ${o.model}${o.katman ? ` · ${o.katman}` : ''} · ${o.yon}`,
+  caption: metin(o).slice(0, 1000),
+  bilgi: { coin: o.coin, tf: o.tf, modul: o.model, yon: o.yon, fiyat: o.fiyat, zaman: trZaman(o.t), metin: o.metin },
+  ...resimVerisi(o)
+}));
+fs.writeFileSync(path.join(KOK, 'cikti.json'), JSON.stringify(cikti));
+console.log(`gönderilecek: ${cikti.length}${hepsi ? ' (açık sinyallerin tümü)' : ''}`);
+if (KURU) process.exit(0);
 
+if (ilk && !hepsi) for (const o of yeni) durum[o.sid] = Date.now(); // ilk çalışma: geçmiş yağmasın
+if (hepsi) durum._tekrar = istek;
 const esik = Date.now() - 45 * GUN;
-fs.writeFileSync(DURUM, JSON.stringify(Object.fromEntries(Object.entries(durum).filter(([, t]) => t > esik))));
-fs.mkdirSync(path.dirname(KAYIT), { recursive: true });
-fs.writeFileSync(KAYIT, JSON.stringify(Object.fromEntries(Object.entries(kayit).filter(([, v]) => v.ts > Date.now() / 1000 - 30 * 86400)), null, 0));
+fs.writeFileSync(DURUM, JSON.stringify(Object.fromEntries(Object.entries(durum).filter(([k, t]) => k === '_tekrar' || t > esik))));
