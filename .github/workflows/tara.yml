@@ -141,3 +141,5 @@ jobs:
             git pull --rebase -q || true
             git push || true
           fi
+
+# cron-job.org da workflow_dispatch ile tetikler
