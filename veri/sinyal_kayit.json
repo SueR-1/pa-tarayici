@@ -10170,5 +10170,113 @@
 "mid": 1691,
 "ts": 1798117548.3111732,
 "chat": 1059008582
+},
+"bef1f0c0": {
+"coin": "SOL",
+"tf": "4H",
+"modul": "M2",
+"yon": "SAT",
+"fiyat": 62.23,
+"zaman": "24.12.2026 19:00",
+"metin": "4H M2 range · RH bölgesi teması · 62.230 KS✓ (PWH 61.580)",
+"mid": 1694,
+"ts": 1798131934.4223027,
+"chat": 1059008582
+},
+"8f2121e6": {
+"coin": "ADA",
+"tf": "4H",
+"modul": "M2",
+"yon": "AL",
+"fiyat": 0.1326,
+"zaman": "24.12.2026 19:00",
+"metin": "4H M2 range · EQ hacimli geçiş ↑ (hacim ×1.8) · 0.13260 KS✓ (W açılış 0.13250)",
+"mid": 1695,
+"ts": 1798131938.7661757,
+"chat": 1059008582
+},
+"f64fd296": {
+"coin": "UNI",
+"tf": "4H",
+"modul": "M9",
+"yon": "AL",
+"fiyat": 4.43,
+"zaman": "24.12.2026 19:00",
+"metin": "4H M9 demand ilk dönüş · 4.4300",
+"mid": 1696,
+"ts": 1798131942.9758785,
+"chat": 1059008582
+},
+"581b345e": {
+"coin": "HBAR",
+"tf": "4H",
+"modul": "M2",
+"yon": "AL",
+"fiyat": 0.047115000000000004,
+"zaman": "24.12.2026 19:00",
+"metin": "4H M2 range · EQ hacimli geçiş ↑ (hacim ×1.9) · 0.047115",
+"mid": 1697,
+"ts": 1798131947.2976117,
+"chat": 1059008582
+},
+"306a507a": {
+"coin": "AAVE",
+"tf": "8H",
+"modul": "M2",
+"yon": "SAT",
+"fiyat": 96.46,
+"zaman": "24.12.2026 19:00",
+"metin": "8H M2 range · RH bölgesi teması · 96.460",
+"mid": 1698,
+"ts": 1798131951.9265292,
+"chat": 1059008582
+},
+"ae55da10": {
+"coin": "ETC",
+"tf": "8H",
+"modul": "M2",
+"yon": "AL",
+"fiyat": 5.025,
+"zaman": "24.12.2026 19:00",
+"metin": "8H M2 range · EQ hacimli geçiş ↑ (hacim ×1.6) · 5.0250 KS✓ (PML 5.1000)",
+"mid": 1699,
+"ts": 1798131956.2792623,
+"chat": 1059008582
+},
+"03a14cc6": {
+"coin": "INJ",
+"tf": "8H",
+"modul": "M2",
+"yon": "SAT",
+"fiyat": 5.322,
+"zaman": "24.12.2026 19:00",
+"metin": "8H M2 range · RH bölgesi teması · 5.3220",
+"mid": 1700,
+"ts": 1798131960.4766018,
+"chat": 1059008582
+},
+"a19335fe": {
+"coin": "OP",
+"tf": "4H",
+"modul": "M2",
+"yon": "SAT",
+"fiyat": 0.067,
+"zaman": "24.12.2026 19:00",
+"metin": "4H M2 range · RH bölgesi teması · 0.067000 KS✓ (PWH 0.067600)",
+"mid": 1701,
+"ts": 1798131964.768201,
+"chat": 1059008582
+},
+"de0785e4": {
+"coin": "USDJPY",
+"tf": "4H",
+"modul": "M9",
+"yon": "AL",
+"fiyat": 161.86199951171875,
+"zaman": "24.12.2026 19:00",
+"metin": "4H M9 demand ilk dönüş · 161.86",
+"mid": 1702,
+"ts": 1798131969.0874262,
+"chat": 1059008582
 }
 }
