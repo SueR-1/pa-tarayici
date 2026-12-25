@@ -10878,5 +10878,29 @@
 "mid": 1755,
 "ts": 1798171462.382845,
 "chat": 1059008582
+},
+"10de4d1e": {
+"coin": "NIGHT",
+"tf": "12H",
+"modul": "Swing OB",
+"yon": "SAT",
+"fiyat": 0.03873,
+"zaman": "2026-12-25 03:00",
+"metin": "▼ SAT Swing OB · ANA+ARA ★★★",
+"mid": 1756,
+"ts": 1798178697.7732809,
+"chat": 1059008582
+},
+"d8b405f5": {
+"coin": "NIGHT",
+"tf": "4H",
+"modul": "OTE",
+"yon": "SAT",
+"fiyat": 0.03863752,
+"zaman": "2026-12-25 07:00",
+"metin": "▼ SAT OTE ★★ · ANA+ARA",
+"mid": 1757,
+"ts": 1798178700.079108,
+"chat": 1059008582
 }
 }
