@@ -41,6 +41,12 @@ def ciz(o, yol):
     renk = "#4caf50" if o["yon"] == "AL" else "#ff5252"
     ax.axhline(o["fiyat"], color=renk, linestyle="--", linewidth=1.2)
     ax.text(len(B) + 1, o["fiyat"], o["fiyat_yazi"], color=renk, fontsize=9, va="center")
+    r = o.get("range")                  # OB RANGE: RH / EQ / RL
+    if r:
+        for ad, cizgi in (("RH", "#ffb74d"), ("EQ", "#9e9e9e"), ("RL", "#ffb74d")):
+            v = r[ad.lower()]
+            ax.axhline(v, color=cizgi, linestyle=":", linewidth=1)
+            ax.text(-1.5, v, ad, color=cizgi, fontsize=8, va="bottom")
     sx = max((i for i, b in enumerate(B) if b[0] <= o["t"]), default=len(B) - 1)
     pay = (hi - lo) * 0.05
     y = B[sx][3] - pay if o["yon"] == "AL" else B[sx][2] + pay
@@ -113,7 +119,8 @@ def main():
                     if e.code != 429 or deneme == 2:
                         raise
                     time.sleep(35)
-            durum[o["sid"]] = int(time.time() * 1000)
+            for sid in o.get("sidler", [o["sid"]]):   # birleşen sinyallerin hepsi gönderildi sayılır
+                durum[sid] = int(time.time() * 1000)
             n += 1
             time.sleep(1.5)
         except Exception as e:  # noqa: BLE001  (hata metninde token olabilir: yalnız türü yazılır)

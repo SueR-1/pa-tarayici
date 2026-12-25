@@ -25,7 +25,7 @@ const { knownSwings } = await mod('swingKontrol');
 
 // Grafik dilimine göre çalışanlar (her TF'de) ve kendi dilimi sabit olanlar (haftalık / aylık).
 const TF_MODELLER = [
-  ['model08', 'Temiz OB'], ['swingOb', 'Swing OB'], ['trendOb', 'Trend OB'], ['siraliOb', 'Sıralı OB'],
+  ['obTek', 'OB'],
   ['model04', 'OTE'], ['model06', 'SFP']
 ];
 const SABIT_MODELLER = [['model01', 'Haftalık kırılım', '1W'], ['model02', 'Büyük gövde', '1W'], ['aylikModel', 'Aylık %50', '1M']];
@@ -108,7 +108,8 @@ function sinyaller(coin, tf, c, intervalMs, m) {
     .filter((s) => s.signal && s.t >= sinir)
     .map((s) => ({
       coin, tf, model: m.isim, t: s.t, yon: s.signal === 'long' ? 'AL' : 'SAT', fiyat: s.entry,
-      katman: (String(s.key).match(/ANA\+ARA|ANA|ARA/) || [''])[0], metin: s.text, tip: s.tip || '',
+      range: s.range || null, katman: (String(s.key).match(/ANA\+ARA|ANA|ARA/) || [''])[0], metin: s.text, tip: s.tip || '',
+      trend: tf === '1M' ? 0 : knownSwings(c, c.length - 2).trend,
       c: tf === '1W' || tf === '1M' ? { bars: c.slice(-200), swing: false } : { bars: c, swing: true },
       sid: crypto.createHash('md5').update(`${coin}|${tf}|${m.ad}|${s.signal}|${Number(s.entry).toPrecision(6)}`).digest('hex').slice(0, 8)
     }));
@@ -132,16 +133,53 @@ async function coinTara(coin) {
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const TV = { '4H': '240', '8H': '480', '12H': '720', '1G': 'D', '2G': '2D', '3G': '3D', '1W': 'W', '1M': 'M' };
 
-function metin(o) {
+// Aynı coinin sinyalleri tek mesajda: aynı yönse birlikte, ters yön varsa "ÇAKIŞMA" (büyük dilim, sonra trend yönü üstte).
+const SIRA = ['4H', '8H', '12H', '1G', '2G', '3G', '1W', '1M'];
+const trendle = (o) => (o.trend === (o.yon === 'AL' ? 1 : -1) ? 1 : 0);
+const onem = (a, b) => SIRA.indexOf(b.tf) - SIRA.indexOf(a.tf) || trendle(b) - trendle(a) || b.t - a.t;
+
+function grupla(sinyaller) {
+  const g = new Map();
+  for (const o of sinyaller) g.set(o.coin, [...(g.get(o.coin) || []), o]);
+  return [...g.values()].map((l) => l.sort(onem)).sort((a, b) => Math.max(...a.map((o) => o.t)) - Math.max(...b.map((o) => o.t)));
+}
+
+const nokta = (yon) => (yon === 'AL' ? '🟢' : '🔴');
+const kisa = (o) => `${nokta(o.yon)} ${o.yon} · ${o.tf} · ${esc(o.model)}${o.katman ? ` ${o.katman}` : ''} · ${fmt(o.fiyat)}`;
+
+// OB RANGE (12H ve üzeri OB): uçlar OB fitilleri.
+const rangeSatiri = (o) => `📦 <b>OB RANGE ${o.tf}</b>: RH ${fmt(o.range.rh)} · EQ ${fmt(o.range.eq)} · RL ${fmt(o.range.rl)} → 15 dk'da izle`;
+
+// l: önem sırasında aynı coinin yeni sinyalleri · eski: son 24 saatte gönderilenler
+function metin(l, eski) {
+  const o = l[0];
   const [bilgi, liste = ''] = o.tip.split('\n\nGereklilikler:\n');
-  const bak = liste.split('\n').filter(Boolean).slice(0, 3);
-  return [
-    `${o.yon === 'AL' ? '🟢' : '🔴'} <b>${o.yon} · ${o.coin}USDT · ${o.tf}</b>`,
-    `<b>${esc(o.model)}</b>${o.katman ? ` · ${o.katman}` : ''} · ${fmt(o.fiyat)}`,
-    esc(bilgi.split('\n').join(' · ').slice(0, 300)),
-    ...bak.map(esc),
-    `<a href="https://www.tradingview.com/chart/?symbol=BINANCE:${o.coin}USDT&interval=${TV[o.tf]}">📈 TradingView</a> · #${o.sid}`
-  ].join('\n');
+  const yonler = new Set([...l, ...eski].map((x) => x.yon));
+  const dilimler = [...new Set(l.map((x) => x.tf))];
+  const cakisma = yonler.size > 1;
+  const bas = cakisma
+    ? `⚠ <b>ÇAKIŞMA · ${o.coin}USDT</b>`
+    : `${nokta(o.yon)} <b>${o.yon} · ${o.coin}USDT · ${dilimler.join(' + ')}</b>${dilimler.length > 1 ? ' (+1 çoklu dilim)' : ''}`;
+  const govde = [bas];
+  if (l.length > 1 || cakisma) {
+    govde.push(...l.slice(0, 6).map(kisa));
+    if (l.length > 6) govde.push(`… +${l.length - 6} sinyal daha`);
+    if (eski.length) govde.push('<i>Son 24 saatte:</i>', ...eski.slice(-3).map((x) => `${nokta(x.yon)} ${x.yon} · ${x.tf} · ${esc(x.model)} · ${fmt(x.fiyat)}`));
+    if (cakisma) govde.push(trendle(o) ? 'Üstteki: büyük dilim, yapı yönünde' : 'Üstteki: büyük dilim, yapıya TERS');
+    govde.push('');
+  } else {
+    govde.push(`<b>${esc(o.model)}</b>${o.katman ? ` · ${o.katman}` : ''} · ${fmt(o.fiyat)}`);
+    if (eski.length) govde.push(`<i>Son 24 saatte aynı yön: ${[...new Set(eski.map((x) => x.tf))].join(', ')}</i>`);
+  }
+  govde.push(esc(bilgi.split('\n').filter((x) => !x.startsWith('OB RANGE')).join(' · ').slice(0, 300)));
+  govde.push(...l.filter((x) => x.range).slice(0, 3).map(rangeSatiri));
+  const link = `<a href="https://www.tradingview.com/chart/?symbol=BINANCE:${o.coin}USDT&interval=${TV[o.tf]}">📈 TradingView</a> · #${o.sid}`;
+  // Telegram resim yazısı sınırı 1024: HTML bozulmasın diye yalnız tam onay satırları eklenir.
+  const bak = liste.split('\n').filter(Boolean).map(esc);
+  const uzunluk = () => [...govde, link].join('\n').length;
+  if (bak.length && uzunluk() + 40 < 1000) govde.push('\n<b>Onaylar</b>');
+  for (const satir of bak) if (uzunluk() + satir.length + 1 < 1000) govde.push(satir);
+  return [...govde, link].join('\n');
 }
 
 // Resim için: son mumlar (sinyal ekranda kalacak kadar) ve ana / ara swing noktaları.
@@ -182,12 +220,14 @@ const yeni = tum.filter((o) => !durum[o.sid]);
 const istek = fs.existsSync(path.join(KOK, 'tekrar.txt')) ? fs.readFileSync(path.join(KOK, 'tekrar.txt'), 'utf8').trim() : '';
 const hepsi = istek && durum._tekrar !== istek;
 const gidecek = hepsi ? tum : ilk ? [] : yeni;
-const secilen = gidecek.slice(-MAX_MESAJ);
-const cikti = secilen.map((o) => ({
-  sid: o.sid, coin: o.coin, tf: o.tf, yon: o.yon, fiyat: o.fiyat, fiyat_yazi: fmt(o.fiyat), t: o.t,
+const secilen = grupla(gidecek).slice(-MAX_MESAJ);
+const gecmis = (hepsi ? [] : durum._gecmis || []).filter((x) => Date.now() - x.zaman < GUN);
+const cikti = secilen.map((l) => ({ l, o: l[0], eski: gecmis.filter((x) => x.coin === l[0].coin) })).map(({ l, o, eski }) => ({
+  sid: o.sid, sidler: l.map((x) => x.sid), coin: o.coin, tf: o.tf, yon: o.yon, fiyat: o.fiyat, fiyat_yazi: fmt(o.fiyat), t: o.t,
   baslik: `${o.coin}USDT · ${o.tf} · ${o.model}${o.katman ? ` · ${o.katman}` : ''} · ${o.yon}`,
-  caption: metin(o).slice(0, 1000),
+  caption: metin(l, eski),
   bilgi: { coin: o.coin, tf: o.tf, modul: o.model, yon: o.yon, fiyat: o.fiyat, zaman: trZaman(o.t), metin: o.metin },
+  range: (l.find((x) => x.range) === o && o.range) || null,
   ...resimVerisi(o)
 }));
 fs.writeFileSync(path.join(KOK, 'cikti.json'), JSON.stringify(cikti));
@@ -196,5 +236,6 @@ if (KURU) process.exit(0);
 
 if (ilk && !hepsi) for (const o of yeni) durum[o.sid] = Date.now(); // ilk çalışma: geçmiş yağmasın
 if (hepsi) durum._tekrar = istek;
+durum._gecmis = [...gecmis, ...secilen.flat().map((o) => ({ coin: o.coin, yon: o.yon, tf: o.tf, model: o.model, fiyat: o.fiyat, zaman: Date.now() }))];
 const esik = Date.now() - 45 * GUN;
-fs.writeFileSync(DURUM, JSON.stringify(Object.fromEntries(Object.entries(durum).filter(([k, t]) => k === '_tekrar' || t > esik))));
+fs.writeFileSync(DURUM, JSON.stringify(Object.fromEntries(Object.entries(durum).filter(([k, t]) => k === '_tekrar' || k === '_gecmis' || t > esik))));
