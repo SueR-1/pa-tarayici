@@ -11142,5 +11142,77 @@
 "mid": 1777,
 "ts": 1798214693.3577838,
 "chat": 1059008582
+},
+"6947d922": {
+"coin": "BTC",
+"tf": "8H",
+"modul": "OB",
+"yon": "AL",
+"fiyat": 49370.35,
+"zaman": "2026-12-25 11:00",
+"metin": "▲ AL OB · swing (yakın) ★★",
+"mid": 1778,
+"ts": 1798235185.7132516,
+"chat": 1059008582
+},
+"3cd1bed3": {
+"coin": "HYPE",
+"tf": "8H",
+"modul": "OB",
+"yon": "AL",
+"fiyat": 69.14,
+"zaman": "2026-12-25 11:00",
+"metin": "▲ AL OB · swing ★★",
+"mid": 1779,
+"ts": 1798235188.5830364,
+"chat": 1059008582
+},
+"45ec31b5": {
+"coin": "NIGHT",
+"tf": "8H",
+"modul": "OB",
+"yon": "AL",
+"fiyat": 0.03759,
+"zaman": "2026-12-25 11:00",
+"metin": "▲ AL OB · temiz+swing ★★★",
+"mid": 1780,
+"ts": 1798235191.4012568,
+"chat": 1059008582
+},
+"7a4cda43": {
+"coin": "AAVE",
+"tf": "12H",
+"modul": "OB",
+"yon": "AL",
+"fiyat": 94.89,
+"zaman": "2026-12-25 15:00",
+"metin": "▲ AL OB · swing ★★",
+"mid": 1781,
+"ts": 1798235194.2010357,
+"chat": 1059008582
+},
+"62eb2e8c": {
+"coin": "ASTER",
+"tf": "12H",
+"modul": "OB",
+"yon": "AL",
+"fiyat": 0.4064,
+"zaman": "2026-12-25 15:00",
+"metin": "▲ AL OB · swing ★★",
+"mid": 1782,
+"ts": 1798235196.9443521,
+"chat": 1059008582
+},
+"031abbba": {
+"coin": "ETH",
+"tf": "12H",
+"modul": "OB",
+"yon": "AL",
+"fiyat": 1563.85,
+"zaman": "2026-12-25 15:00",
+"metin": "▲ AL OB · swing ★★",
+"mid": 1783,
+"ts": 1798235199.6936631,
+"chat": 1059008582
 }
 }
