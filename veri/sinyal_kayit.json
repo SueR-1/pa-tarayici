@@ -10938,5 +10938,101 @@
 "mid": 1760,
 "ts": 1798189483.7327685,
 "chat": 1059008582
+},
+"8534371d": {
+"coin": "ETH",
+"tf": "12H",
+"modul": "OTE",
+"yon": "SAT",
+"fiyat": 1615.15566,
+"zaman": "2026-12-25 03:00",
+"metin": "▼ SAT OTE ★ · ANA",
+"mid": 1761,
+"ts": 1798196675.7891448,
+"chat": 1059008582
+},
+"838df4f8": {
+"coin": "ETH",
+"tf": "1G",
+"modul": "OTE",
+"yon": "SAT",
+"fiyat": 1615.15566,
+"zaman": "2026-12-25 03:00",
+"metin": "▼ SAT OTE ★ · ANA",
+"mid": 1762,
+"ts": 1798196678.1290894,
+"chat": 1059008582
+},
+"fb9de5dc": {
+"coin": "CAKE",
+"tf": "4H",
+"modul": "Swing OB",
+"yon": "SAT",
+"fiyat": 1.527,
+"zaman": "2026-12-25 11:00",
+"metin": "▼ SAT Swing OB · ANA+ARA ★★★",
+"mid": 1763,
+"ts": 1798196680.5839972,
+"chat": 1059008582
+},
+"bad91828": {
+"coin": "CAKE",
+"tf": "4H",
+"modul": "Trend OB",
+"yon": "SAT",
+"fiyat": 1.525,
+"zaman": "2026-12-25 11:00",
+"metin": "▼ SAT Trend OB · ANA+ARA ★★",
+"mid": 1764,
+"ts": 1798196683.091114,
+"chat": 1059008582
+},
+"8d34a0c7": {
+"coin": "CAKE",
+"tf": "4H",
+"modul": "Sıralı OB",
+"yon": "SAT",
+"fiyat": 1.5339999999999998,
+"zaman": "2026-12-25 11:00",
+"metin": "▼ SAT Sıralı OB · ANA+ARA ★★",
+"mid": 1765,
+"ts": 1798196685.4044595,
+"chat": 1059008582
+},
+"43a8d7b5": {
+"coin": "ETH",
+"tf": "8H",
+"modul": "Sıralı OB",
+"yon": "SAT",
+"fiyat": 1612.7849999999999,
+"zaman": "2026-12-25 11:00",
+"metin": "▼ SAT Sıralı OB · ANA+ARA ★★",
+"mid": 1766,
+"ts": 1798196687.748329,
+"chat": 1059008582
+},
+"30674496": {
+"coin": "ETH",
+"tf": "8H",
+"modul": "OTE",
+"yon": "SAT",
+"fiyat": 1615.15566,
+"zaman": "2026-12-25 11:00",
+"metin": "▼ SAT OTE ★ · ANA",
+"mid": 1767,
+"ts": 1798196690.0957322,
+"chat": 1059008582
+},
+"6b84def1": {
+"coin": "NEAR",
+"tf": "8H",
+"modul": "OTE",
+"yon": "SAT",
+"fiyat": 2.298594,
+"zaman": "2026-12-25 11:00",
+"metin": "▼ SAT OTE ★ · ANA+ARA",
+"mid": 1768,
+"ts": 1798196692.4732,
+"chat": 1059008582
 }
 }
